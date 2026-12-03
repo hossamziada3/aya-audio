@@ -228,9 +228,9 @@ function go(p){
  window.scrollTo({top:0});
 }
 function rosette(n){
- var t=ar(n),fs=t.length>=3?12.5:t.length===2?15.5:18,c='';
+ var t=ar(n),fs=t.length>=3?13.5:t.length===2?17:20,c='';
  for(var i=0;i<12;i++){var a=i*Math.PI/6;c+='<circle cx="'+(20+14.3*Math.sin(a)).toFixed(2)+'" cy="'+(20-14.3*Math.cos(a)).toFixed(2)+'" r="5.3"/>'}
- return '<svg class="rose" viewBox="0 0 40 40" aria-hidden="true"><g class="pt">'+c+'</g><circle class="in" cx="20" cy="20" r="13.2"/><text x="20" y="20.8" font-size="'+fs+'" text-anchor="middle" dominant-baseline="central">'+t+'</text></svg>';
+ return '<svg class="rose" viewBox="0 0 40 40" aria-hidden="true"><g class="pt">'+c+'</g><circle class="in" cx="20" cy="20" r="14.2"/><text x="20" y="21.5" font-size="'+fs+'" text-anchor="middle" dominant-baseline="central">'+t+'</text></svg>';
 }
 function closeSheet(){
  sel=null;$('sheet').hidden=true;$('v-mushaf').style.paddingBottom='';$('hint').hidden=false;
