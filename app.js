@@ -104,7 +104,7 @@ function openMushaf(){
  }).catch(function(e){mushafReady=false;$('text').textContent='تعذر تحميل البيانات: '+e});
 }
 function recName(){var r=RECITERS.filter(function(x){return x[0]===store.get('reciter',RECITERS[0][0])})[0]||RECITERS[0];return r[1]}
-var kmap={},playMode=null,reciteRepeat=false,tList=[],tSegs=[],ti=-1,tRepeat=false;
+var startK=null,kmap={},playMode=null,reciteRepeat=false,tList=[],tSegs=[],ti=-1,tRepeat=false;
 function markBmk(){
  var b=+store.get('bookmark',0),rb=$('bmkRibbon'),bg=$('bmkGo'),bb=$('bmkBtn');
  if(!rb)return;
@@ -203,8 +203,9 @@ function buildMushaf(){
  $('restartBtn').onclick=restartPlay;
  $('playMain').onclick=function(){
   if(playMode&&!player.paused){pausePlay();return}
-  if(playMode||loadSaved()){resumePlay();return}
-  startQueue(pageVerses(),indexOfSel(),true);
+  var cur=curKey();
+  if(cur&&kmap[cur]===page&&!startK){resumePlay();return}
+  startHere();
  };
  $('moreBtn').onclick=function(){var m=$('morePanel');m.hidden=!m.hidden;$('moreBtn').classList.toggle('on',!m.hidden)};
  $('morePanel').addEventListener('click',function(e){if(e.target.tagName==='BUTTON'&&e.target.id!=='rngBtn'){this.hidden=true;$('moreBtn').classList.remove('on')}});
@@ -221,16 +222,16 @@ function renderSurahs(f){
   if(f&&(s[1].indexOf(f)<0&&String(s[0])!==f))return;
   var li=document.createElement('li');li.dataset.id=s[0];
   li.innerHTML='<span>'+ar(s[0])+'. '+s[1]+'</span><small>'+ar(s[2])+' آية</small>';
-  li.onclick=function(){go(s[3]);$('side').classList.remove('open')};
+  li.onclick=function(){var k1=s[0]+':1';sel=null;go(kmap[k1]||s[3]);startK=k1;toast('سورة '+s[1]+': التشغيل هيبدأ من الآية ١');$('side').classList.remove('open')};
   ul.appendChild(li);
  });
 }
 function pageVerses(){return Q[page-1].map(function(v){return v[0]})}
 function indexOfSel(){var i=pageVerses().indexOf(sel);return i<0?0:i}
 function go(p){
- p=Math.max(1,Math.min(604,p||1));page=p;
+ p=Math.max(1,Math.min(604,p||1));page=p;startK=null;
  store.set('page',p);history.replaceState(null,'','#mushaf?p='+p+(sel?'&a='+sel:''));
- $('pageInp').value=p;$('recName').textContent=recName();markBmk();
+ $('pageInp').value=p;if(typeof updMain==='function')updMain();$('recName').textContent=recName();markBmk();
  var box=$('text');box.innerHTML='';
  var first=Q[p-1][0][0].split(':');
  $('pageInfo').textContent='صفحة '+ar(p)+' · '+surahs[first[0]-1][1];
@@ -405,10 +406,73 @@ function bindPlayer(el){
  el.addEventListener('timeupdate',function(){if(el!==player)return;var n=Date.now();if(n-(savePos.t||0)>1500){savePos.t=n;savePos()}});
  return el;
 }
+
+/* ---- محرك صوت متصل (Web Audio): تحميل وفك ترميز المقاطع التالية مسبقاً وجدولة بداية كل مقطع على نهاية السابق بالضبط ---- */
+var AC=null,bufs={},tails=[],hoAt=0;
+function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C){try{AC=new C()}catch(e){}}}return AC}
+function fetchBuf(url){
+ if(bufs[url])return bufs[url];
+ return bufs[url]=fetch(url).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){
+  return new Promise(function(ok,no){var p=AC.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)});
+ }).catch(function(e){delete bufs[url];throw e});
+}
+function WA(url){
+ var me=this;me.src=url;me.paused=true;me.duration=NaN;me.readyState=0;me._ls={};me._base=0;me._off=0;me._n=null;me._h=null;me._want=false;me._b=0;me._dead=false;
+ me._p=fetchBuf(url).then(function(b){me.buf=b;me.duration=b.duration;me.readyState=4;me._emit('loadedmetadata')},function(){me._fail=1;me._emit('loadedmetadata')});
+}
+WA.prototype={
+ addEventListener:function(n,f){(this._ls[n]=this._ls[n]||[]).push(f)},
+ removeEventListener:function(n,f){this._ls[n]=(this._ls[n]||[]).filter(function(x){return x!==f})},
+ _emit:function(n){(this._ls[n]||[]).slice().forEach(function(f){try{f.call(null,{})}catch(e){}})},
+ get currentTime(){
+  if(this._h)return this._h.currentTime;
+  if(this._n&&!this.paused){return Math.min(this.duration,this._base+Math.max(0,AC.currentTime-this._t))}
+  return this._off;
+ },
+ set currentTime(t){
+  this._off=t;
+  if(this._h){this._h.currentTime=t;return}
+  if(this._n){this._kill();this._go(0)}
+ },
+ removeAttribute:function(){this._dead=true;this._want=false;this._kill();this.buf=null},
+ load:function(){},
+ _kill:function(){var n=this._n;this._n=null;if(n){try{n.onended=null;n.stop()}catch(e){}}},
+ _go:function(when){
+  var me=this,c=AC;if(!me.buf||me._dead)return;
+  var s=c.createBufferSource();s.buffer=me.buf;s.connect(c.destination);
+  var t=Math.max(when||0,c.currentTime);
+  me._t=t;me._base=me._off;me._endAt=t+(me.duration-me._off);me._n=s;
+  s.onended=function(){if(me._n!==s)return;me._n=null;if(!me.paused){me.paused=true;me._off=0;me._emit('ended')}};
+  s.start(t,me._off);
+ },
+ play:function(when){
+  var me=this;me.paused=false;me._want=true;me._at=when||0;
+  var c=ac();if(c&&c.state!=='running'){try{c.resume()}catch(e){}}
+  me._emit('play');
+  return me._p.then(function(){
+   if(!me._want||me._dead)return;
+   if(me._fail){
+    var h=me._h=new Audio(me.src);h.preload='auto';
+    h.onended=function(){me.paused=true;me._emit('ended')};
+    h.onerror=function(){me._emit('error')};
+    if(me._off)try{h.currentTime=me._off}catch(e){}
+    return h.play();
+   }
+   if(!me._n)me._go(me._at);
+  });
+ },
+ pause:function(){
+  var me=this;if(me.paused&&!me._n&&!me._h)return;
+  me._off=me.currentTime;me.paused=true;me._want=false;me._kill();if(me._h)me._h.pause();me._emit('pause');
+ }
+};
+function killTails(){tails.forEach(function(t){t._want=false;t.paused=true;t._kill()});tails=[]}
+function useWA(){return playMode==='recite'&&!!ac()}
+function mkAudio(url){var a;if(useWA()){a=new WA(url)}else{a=new Audio();a.preload='auto';a.src=url}return bindPlayer(a)}
 function getAudio(url){
  var a=pre[url];
  if(a){delete pre[url];return a}
- a=bindPlayer(new Audio());a.preload='auto';a.src=url;return a;
+ return mkAudio(url);
 }
 function ayahUrl(k){var p=k.split(':');return 'https://everyayah.com/data/'+store.get('reciter',RECITERS[0][0])+'/'+pad(p[0],3)+pad(p[1],3)+'.mp3'}
 function upcoming(){
@@ -429,20 +493,35 @@ function upcoming(){
 function preloadNext(){
  var want=upcoming(),k;
  for(k in pre){if(want.indexOf(k)<0){try{pre[k].removeAttribute('src');pre[k].load()}catch(e){}delete pre[k]}}
- want.forEach(function(u){if(!pre[u]){var a=bindPlayer(new Audio());a.preload='auto';a.src=u;try{a.load()}catch(e){}pre[u]=a}});
+ want.forEach(function(u){if(!pre[u]){var a=mkAudio(u);try{if(a.load)a.load()}catch(e){}pre[u]=a}});
+ for(var bk in bufs){if(want.indexOf(bk)<0&&!(player&&player.src===bk))delete bufs[bk]}
 }
 function switchTo(url){
  var old=player,nu=getAudio(url);
  nu._adv=0;
  if(old!==nu){
   player=nu;
-  if(old&&!old.paused){old.pause()}
-  if(old&&old.id!=='player'){try{old.removeAttribute('src');old.load()}catch(e){}}
+  if(hoAt&&old&&old.constructor===WA){tails=tails.filter(function(t){return t._n});tails.push(old)}
+  else{killTails();if(old&&!old.paused){old.pause()}}
+  if(old&&old.id!=='player'&&!(hoAt&&old.constructor===WA)){try{old.removeAttribute('src');old.load()}catch(e){}}
  }
  return nu;
 }
+var LEAD_WA=0.4,tuN=0;
 setInterval(function(){
- if(!playMode||player.paused||player._adv||!player.duration||!isFinite(player.duration))return;
+ if(!playMode||player.paused||player._adv)return;
+ if(player.constructor===WA){
+  if(player._n&&(++tuN%40===0))player._emit('timeupdate');
+  if(!player._n||!isFinite(player.duration))return;
+  var u=upcoming()[0],nx=u&&pre[u];
+  if(nx&&nx.buf&&player._endAt-AC.currentTime<LEAD_WA&&AC.state==='running'){
+   var t=player._endAt;player._adv=1;hoAt=t;
+   (window.AyaDbg.handoffs=window.AyaDbg.handoffs||[]).push({from:player.src.slice(-10),to:u.slice(-10),sched:t,lead:+(t-AC.currentTime).toFixed(3)});
+   try{onPlayerEnded()}finally{hoAt=0}
+  }
+  return;
+ }
+ if(!player.duration||!isFinite(player.duration))return;
  if(player.duration-player.currentTime<LEAD_SEC){player._adv=1;onPlayerEnded()}
 },25);
 window.AyaDbg={gaps:[],log:function(){return this.gaps}};
@@ -452,7 +531,7 @@ function playCurrent(t0){
  var p=k.split(':');
  var pg=kmap[k];if(pg&&pg!==page)go(pg);
  switchTo(ayahUrl(k));
- playAt(t0);player.play().catch(function(){});preloadNext();
+ playAt(t0);var pp=player.play(hoAt);if(pp&&pp.catch)pp.catch(function(){});preloadNext();
  document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('playing',e.dataset.k===k)});
  $('nowPlaying').textContent='يُتلى الآن: سورة '+surahs[p[0]-1][1]+' آية '+ar(p[1])+(reciteRepeat?' · تكرار':'');
  var el=document.querySelector('.ayah.playing');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'});
@@ -483,10 +562,22 @@ function next(){
  }
  playCurrent();
 }
+function curKey(){
+ if(playMode==='recite'&&queue[qi])return queue[qi];
+ if(playMode==='tafsir'&&tSegs[ti])return tSegs[ti][0]+':'+tSegs[ti][1];
+ var o=loadSaved();if(!o)return null;
+ return o.m==='r'?o.q[o.i]:(o.s[o.i]?o.s[o.i][0]+':'+o.s[o.i][1]:null);
+}
+function startHere(){
+ if(playMode)stop();
+ var v=pageVerses(),i=v.indexOf(startK||sel);if(i<0)i=0;
+ startK=null;store.set(RES_KEY,'');
+ startQueue(v,i,true);
+}
 function updMain(){
  var b=$('playMain');if(!b)return;
  if(playMode&&player&&!player.paused)b.textContent='⏸ توقف';
- else if(playMode||loadSaved())b.textContent='▶ استمرار';
+ else if(playMode||(curKey()&&kmap[curKey()]===page&&!startK))b.textContent='▶ استمرار';
  else b.textContent='▶ تشغيل';
 }
 function endAll(){stop();store.set(RES_KEY,'')}
@@ -506,7 +597,7 @@ function showSaved(){
 }
 function pausePlay(){
  if(!playMode||!player.src){toast('مفيش تشغيل شغّال دلوقتي');return}
- if(!player.paused){player.pause();savePos();var n=$('nowPlaying');n.textContent='متوقف مؤقتاً عند '+fmtTime(player.currentTime)+' (اضغط استمرار)'}
+ if(!player.paused){killTails();player.pause();savePos();var n=$('nowPlaying');n.textContent='متوقف مؤقتاً عند '+fmtTime(player.currentTime)+' (اضغط استمرار)'}
 }
 function resumeSaved(o,restart){
  stopTafsirAudio();stopSpeak();var t=restart?0:o.t;
@@ -524,6 +615,8 @@ function resumePlay(){
  resumeSaved(o,false);
 }
 function restartPlay(){
+ var ck=curKey();
+ if(!playMode&&(!ck||kmap[ck]!==page||startK)){startHere();return}
  if(playMode&&player.src){player.currentTime=0;player.play().catch(function(){});return}
  var o=loadSaved();
  if(o){resumeSaved(o,true);return}
@@ -531,7 +624,7 @@ function restartPlay(){
 }
 function stop(){
  savePos();
- player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;preloadNext();updMain();
+ killTails();player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;preloadNext();updMain();
  document.querySelectorAll('.ayah.playing').forEach(function(e){e.classList.remove('playing')});
  var n=$('nowPlaying');if(n)n.textContent='';
 }
