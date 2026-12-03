@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -47,21 +47,21 @@
     <main>
       <div class="bar">
         <div class="brow">
-          <button id="playMain" class="b-main">▶ تشغيل</button>
-          <button id="restartBtn" class="b-sq" title="من الأول" aria-label="إعادة من الأول">↺<small>من الأول</small></button>
-          <button id="moreBtn" class="b-sq" aria-label="المزيد">⋯<small>المزيد</small></button>
+          <button id="playMain" class="b-main">▶ شغّل</button>
+          <button id="bmkBtn" class="b-ic" aria-label="علّم مكانك">🔖</button>
+          <button id="moreBtn" class="b-ic" aria-label="المزيد">⋯</button>
         </div>
-        <div class="brow">
-          <button id="bmkBtn" class="b-bmk" title="علامة التوقف">🔖 علّم هنا</button>
-          <button id="bmkGo" class="b-bmk b-find">🔍 روح للعلامة</button>
-        </div>
+        <button id="bmkGo" class="b-link" hidden></button>
         <div id="morePanel" class="morep" hidden>
-          <button id="playAyah">▶ الآية</button>
-          <button id="playPage">▶ الصفحة</button>
-          <button id="playSurah">▶ السورة</button>
-          <button id="rngBtn">مقطع ▾</button>
+          <div class="mg">شغّل</div>
+          <button id="restartBtn">↺ ابدأ من الأول</button>
+          <button id="playAyah">الآية دي</button>
+          <button id="playPage">الصفحة دي</button>
+          <button id="playSurah">السورة كلها</button>
+          <button id="rngBtn">من آية لآية ▾</button>
+          <div class="mg">تحكّم</div>
+          <button id="stopBtn">■ إيقاف تمامًا</button>
           <button id="modeBtn">📖 ترقيم المصحف</button>
-          <button id="stopBtn">■ إيقاف</button>
           <span class="rec">القارئ: <b id="recName"></b> <a href="#settings">تغيير</a></span>
         </div>
         <span id="nowPlaying"></span>
@@ -78,7 +78,7 @@
           <button id="rngTafsir" class="btn ghost">▶ التفسير الصوتي للمقطع (الميسر)</button>
         </div>
       </div>
-      <div id="mushaf"><div class="bmk" id="bmkRibbon" hidden></div><div class="pageinfo" id="pageInfo"></div><div id="text"></div></div>
+      <div id="mwrap"><div id="mushaf"><div class="bmk" id="bmkRibbon" hidden></div><div class="pageinfo" id="pageInfo"></div><div id="text"></div></div></div>
       <div class="hint" id="hint">اضغطة عادية على الآية لتعليمها، واضغطة مطوّلة لعرض التفسير والمعاني.</div>
     </main>
   </div>
@@ -240,8 +240,8 @@
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=15"></script>
-<script src="extras.js?v=15"></script>
-<script src="salah.js?v=15"></script>
+<script src="app.js?v=16"></script>
+<script src="extras.js?v=16"></script>
+<script src="salah.js?v=16"></script>
 </body>
 </html>

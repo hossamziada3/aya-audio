@@ -110,8 +110,8 @@ function markBmk(){
  if(!rb)return;
  var bs=+store.get('bookmark_s',0),here=b===page&&(!bs||bs===viewS);
  rb.hidden=!here;
- bg.textContent=b?(here?'🔍 العلامة هنا':'🔍 روح للعلامة ('+(bs&&sMode?surahs[bs-1][1]+' ص '+ar(b-sFirst(bs)+1):'ص '+ar(b))+')'):'🔍 مفيش علامة';
- bb.textContent=here?'🔖 شيل العلامة':'🔖 علّم هنا';
+ bg.hidden=!(b&&!here);bg.textContent=b?'🔍 روح للعلامة: '+(bs&&sMode?surahs[bs-1][1]+' ص '+ar(b-sFirst(bs)+1):'ص '+ar(b))+' ›':'';
+ bb.textContent='🔖';bb.classList.toggle('on',here);bb.title=here?'شيل العلامة':'علّم مكانك';bb.setAttribute('aria-label',bb.title);
 }
 function curSurah(){
  if(sel)return +sel.split(':')[0];
@@ -210,7 +210,7 @@ function buildMushaf(){
   var v=dx<0?nextView():prevView();
   if(!ok||!v){mu.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s';mu.style.transform='';mu.style.opacity='';setTimeout(function(){mu.style.transition=''},240);return}
   /* أكمل الانزلاق من مكان الإصبع */
-  var w=mu.offsetWidth+30,dir=dx<0?1:-1;turning=true;
+  var w=mu.offsetWidth+30,dir=dx<0?1:-1;turning=true;setTimeout(clearTurn,900);
   mu.style.transition='transform .16s ease-in,opacity .16s';mu.style.transform='translateX('+(dir*-w)+'px)';mu.style.opacity='.2';
   setTimeout(function(){
    toView(v);mu.style.transition='none';mu.style.transform='translateX('+(dir*w)+'px)';void mu.offsetWidth;
@@ -270,11 +270,13 @@ function prevView(){
 function toView(v){if(v)goS(v.s,v.p)}
 /* حركة قلب الصفحة */
 var turning=false;
+function clearTurn(){var m=$('mushaf');if(!m)return;m.style.transition='';m.style.transform='';m.style.opacity='';turning=false}
+window.addEventListener('resize',clearTurn);window.addEventListener('orientationchange',clearTurn);document.addEventListener('visibilitychange',clearTurn);
 function slideTo(v,dir){
  if(!v)return;
  var m=$('mushaf');if(turning)return;
  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){toView(v);return}
- turning=true;var w=m.offsetWidth+30;
+ turning=true;setTimeout(clearTurn,900);var w=m.offsetWidth+30;
  m.style.transition='transform .2s ease-in,opacity .2s';m.style.transform='translateX('+(dir*-w)+'px)';m.style.opacity='.2';
  setTimeout(function(){
   toView(v);
@@ -298,7 +300,7 @@ function go(p){
  $('pageInfo').innerHTML=sMode?('<b>'+sn+'</b> · صفحة '+ar(lo)+' من '+ar(lt)+'<small> (ص '+ar(p)+' في المصحف)</small>'):('صفحة '+ar(p)+' · '+sn);
  $('pageInp').value=sMode?lo:p;$('pageInp').max=sMode?lt:604;
  if($('mushafTitle'))$('mushafTitle').textContent='سورة '+sn;
- if($('playSurah'))$('playSurah').textContent='▶ سورة '+sn;
+ if($('playSurah'))$('playSurah').textContent='سورة '+sn+' كلها';
  if($('modeBtn'))$('modeBtn').textContent=sMode?'📖 ترقيم المصحف':'📖 ترقيم السورة';
  document.querySelectorAll('#surahList li').forEach(function(li){li.classList.toggle('cur',+li.dataset.id===viewS)});
  VL.forEach(function(v){
@@ -641,9 +643,9 @@ function startHere(){
 }
 function updMain(){
  var b=$('playMain');if(!b)return;
- if(playMode&&player&&!player.paused&&!startK)b.textContent='⏸ توقف';
- else if(playMode||(curKey()&&kmap[curKey()]===page&&!startK))b.textContent='▶ استمرار';
- else b.textContent='▶ تشغيل';
+ if(playMode&&player&&!player.paused&&!startK)b.textContent='⏸ إيقاف مؤقت';
+ else if(playMode||(curKey()&&kmap[curKey()]===page&&!startK))b.textContent='▶ كمّل';
+ else b.textContent='▶ شغّل';
 }
 function endAll(){stop();store.set(RES_KEY,'')}
 function savePos(){

@@ -230,3 +230,24 @@ body.hasbar aside{top:calc(var(--slh,34px) + 56px)!important;height:calc(100vh -
 .hdr-nav input{width:54px}
 .storydl{display:block;margin:2px auto 8px;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 8px}
 .storydl:disabled{opacity:.5}
+
+/* ===== v16: شريط تحكم أبسط: زر تشغيل كبير + علامة + المزيد ===== */
+.bar{gap:6px}
+.bar .brow{gap:8px;align-items:stretch}
+.bar .b-main{flex:1;min-height:54px;font-size:19px!important;border-radius:16px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.bar .b-ic{width:54px;min-height:54px;flex:none;font-size:22px!important;border-radius:16px;background:var(--soft)!important;color:var(--accent)!important;border:1px solid var(--line)!important;padding:0!important}
+.bar .b-ic.on{background:var(--gold)!important;color:#fff!important;border-color:var(--gold)!important}
+.bar .b-link{min-height:34px!important;background:none!important;border:0!important;color:var(--accent)!important;font-size:13px!important;text-decoration:underline;text-align:center;padding:2px 8px!important}
+.bar .b-link[hidden]{display:none}
+.morep{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.morep .mg{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.morep .mg:first-child{margin-top:0}
+.morep button{flex:none;min-height:46px;font-size:14px;background:var(--soft)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+.morep #rngBtn,.morep #modeBtn,.morep .rec{grid-column:1/-1}
+.morep #stopBtn{color:#b3261e!important}
+.morep .rec{margin-top:2px}
+
+/* ===== v16: لا شيء يخرج عن عرض الشاشة (إصلاح الانزياح الأفقي على الآيفون) ===== */
+#v-mushaf,main,.layout{max-width:100%;overflow-x:clip}
+#mwrap{overflow:hidden;overflow:clip;padding:10px 6px 14px;margin:-10px -6px -14px;position:relative}
+#mushaf{overflow:visible!important}
