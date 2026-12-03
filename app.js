@@ -51,16 +51,42 @@ $('toast').onclick=function(){this.hidden=true};
 
 /* ---------- التنقل ---------- */
 var VIEWS=['home','mushaf','stories','notes','prayer','tasbeeh','names','azkar','qibla','settings'];
+var cur={v:'home',h:'#home'},lastY=0,pendingRestore=null;
+window.addEventListener('scroll',function(){if($('v-settings')&&$('v-settings').hidden)lastY=window.pageYOffset},{passive:true});
+function saveOrigin(){
+ var o={v:cur.v,h:cur.h,y:lastY,sel:null,tab:null};
+ if(cur.v==='mushaf'){
+  o.h='#mushaf?p='+page+(sel?'&a='+sel:'');
+  if(sel&&!$('sheet').hidden){o.sel=sel;var t=document.querySelector('.tab.active');o.tab=t?t.dataset.t:null}
+ }
+ store.set('settings_origin',JSON.stringify(o));
+}
+function restoreOrigin(){
+ var o=null;try{o=JSON.parse(store.get('settings_origin',''))}catch(e){}
+ if(!o||!o.h||o.h.indexOf('settings')>=0)o={v:'home',h:'#home',y:0};
+ pendingRestore=o;
+ if(location.hash===o.h)route();else location.hash=o.h;
+}
+function applyRestore(o){
+ if(o.v==='mushaf'&&o.sel&&Q&&$('sheet').hidden){
+  select(o.sel);
+  if(o.tab){var tb=document.querySelector('.tab[data-t='+o.tab+']');if(tb&&!tb.classList.contains('active'))tb.click()}
+ }
+ window.scrollTo(0,o.y||0);
+}
 function route(){
  var h=(location.hash||'#home').replace('#','');
  var m=h.match(/^(home|mushaf|stories|notes|prayer|tasbeeh|names|azkar|qibla|settings)/);
  var v=m?m[1]:'home';
  if(h.indexOf('p=')>=0&&v==='home')v='mushaf';
+ if(v==='settings'&&cur.v!=='settings')saveOrigin();
+ if(v!=='settings')cur={v:v,h:location.hash||'#home'};else cur.v='settings';
  VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v});
  if(v!=='mushaf'){stop();stopSpeak();$('sheet').hidden=true}
  window.scrollTo(0,0);
  if(v==='mushaf')openMushaf();
  if(window.Extras&&Extras.show)Extras.show(v,h);
+ if(pendingRestore&&v!=='settings'){var po=pendingRestore;pendingRestore=null;setTimeout(function(){applyRestore(po)},80);setTimeout(function(){window.scrollTo(0,po.y||0)},600)}
 }
 window.addEventListener('hashchange',route);
 
@@ -505,6 +531,15 @@ applyTheme(store.get('theme','light'));
 // اطلب من المتصفح يحافظ على بيانات الموقع (الإعدادات) وما يمسحهاش لوحده
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
 buildSettings();
+$('setBack').onclick=function(e){e.preventDefault();restoreOrigin()};
+var doSave=function(){
+ store.set('reciter',$('setReciter').value);store.set('tafsir',$('setTafsir').value);
+ if($('setVoice').value)store.set('voice',$('setVoice').value);
+ store.set('fs',$('setFont').value);store.set('theme',document.body.getAttribute('data-theme'));
+ if($('setMethod').value)store.set('method',$('setMethod').value);
+ toast('اتحفظت الإعدادات ✓',2500);restoreOrigin();
+};
+$('setSave').onclick=doSave;$('setSave2').onclick=doSave;
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 route();
 })();

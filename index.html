@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -218,7 +218,7 @@
 
 <!-- الإعدادات -->
 <section id="v-settings" class="view" hidden>
-  <header class="top"><a class="back" href="#home">›</a><h2>الإعدادات</h2></header>
+  <header class="top"><a class="back" id="setBack" href="#home" aria-label="رجوع">› رجوع</a><h2>الإعدادات</h2><button id="setSave" class="hbtn">حفظ</button></header>
   <main class="page">
     <div class="card"><label>القارئ (للمصحف)</label><select id="setReciter"></select></div>
     <div class="card"><label>التفسير الافتراضي</label><select id="setTafsir"></select></div>
@@ -227,13 +227,14 @@
     <div class="card"><label>طريقة حساب المواقيت</label><select id="setMethod"></select></div>
     <div class="card"><label>حجم خط المصحف: <b id="fsVal"></b></label><input type="range" id="setFont" min="20" max="44" step="2"></div>
     <div class="card"><label>حفظ الإعدادات</label><div class="small">كل إعداداتك (القارئ، التفسير، الصوت، المظهر، طريقة الحساب، حجم الخط، التنبيهات) بتتحفظ تلقائيًا على الجهاز ده، وبتفضل زي ما هي من جلسة للتانية طالما بتفتح الموقع من نفس المتصفح أو من التطبيق المثبّت على الشاشة الرئيسية. لو فتحت الموقع من لينك جوه واتساب أو في وضع سري (خاص)، المتصفح ممكن ما يحفظش: ساعتها افتحه في المتصفح العادي (من قائمة ⋮ اختر «فتح في المتصفح») أو ثبّته.</div></div>
+    <div class="card"><button id="setSave2" class="btn">حفظ ورجوع</button></div>
     <div class="card"><button id="installBtn" class="btn" hidden>تثبيت على الشاشة الرئيسية</button><div class="small" id="installInfo"></div></div>
   </main>
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=8"></script>
-<script src="extras.js?v=8"></script>
-<script src="salah.js?v=2"></script>
+<script src="app.js?v=9"></script>
+<script src="extras.js?v=9"></script>
+<script src="salah.js?v=9"></script>
 </body>
 </html>
