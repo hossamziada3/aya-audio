@@ -1,1 +1,235 @@
-<!doctype html><meta charset="utf-8"><title>Tafsir audio</title><p>Audio files for the tafsir site.</p>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آية - Aya</title>
+<meta name="theme-color" content="#0f5a43">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="toast" role="status" hidden></div>
+
+<!-- الرئيسية -->
+<section id="v-home" class="view">
+  <div class="hero">
+    <button id="themeBtn" class="theme" aria-label="تغيير المظهر"></button>
+    <div class="hero-date" id="heroDate"></div>
+    <h1>آية - Aya</h1>
+    <div class="hero-next" id="heroNext">جاري تحديد مواقيت الصلاة...</div>
+  </div>
+  <div class="grid" id="tiles"></div>
+  <div class="hero-note small">المصحف كامل بصوت ٩ قرّاء · قصص الأنبياء كاملة (صوت وقراءة وتفسير) · النوتة بتتحفظ لوحدها · من غير نت، ومجاناً للأبد</div>
+  <p class="foot">مصادر المحتوى مذكورة داخل كل قسم. لا يوجد في الموقع أي نص ديني مكتوب من عندنا.</p>
+</section>
+
+<!-- المصحف -->
+<section id="v-mushaf" class="view" hidden>
+  <header class="top">
+    <a class="back" href="#home" aria-label="الرئيسية">›</a>
+    <h2>المصحف</h2>
+    <button id="menuBtn" class="hbtn" aria-label="السور">السور</button>
+    <div class="hdr-nav">
+      <button id="nextBtn" class="hbtn" title="الصفحة التالية">‹</button>
+      <input id="pageInp" type="number" min="1" max="604" value="1" aria-label="رقم الصفحة">
+      <button id="prevBtn" class="hbtn" title="الصفحة السابقة">›</button>
+    </div>
+  </header>
+  <div class="layout">
+    <aside id="side">
+      <input id="surahSearch" placeholder="ابحث عن سورة...">
+      <ul id="surahList"></ul>
+    </aside>
+    <main>
+      <div class="bar">
+        <button id="playAyah">▶ الآية</button>
+        <button id="playPage">▶ الصفحة</button>
+        <button id="playSurah">▶ السورة</button>
+        <button id="rngBtn">مقطع ▾</button>
+        <button id="bmkBtn" title="علامة التوقف">🔖 علّم هنا</button>
+        <button id="stopBtn">■ إيقاف</button>
+        <button id="bmkGo" class="bmkgo" hidden>‹ علامتي</button>
+        <span class="rec">القارئ: <b id="recName"></b> <a href="#settings">تغيير</a></span>
+        <span id="nowPlaying"></span>
+      </div>
+      <div id="rangePanel" class="card" hidden>
+        <div class="frm">
+          <label class="rlab">من آية <input id="rngFrom" type="number" min="1" value="1"></label>
+          <label class="rlab">إلى آية <input id="rngTo" type="number" min="1" value="7"></label>
+        </div>
+        <div class="small" id="rngInfo"></div>
+        <label class="sw"><input type="checkbox" id="rngRepeat"> <span>تكرار المقطع</span></label>
+        <div class="frm">
+          <button id="rngPlay" class="btn">▶ تلاوة المقطع</button>
+          <button id="rngTafsir" class="btn ghost">▶ التفسير الصوتي للمقطع (الميسر)</button>
+        </div>
+      </div>
+      <div id="mushaf"><div class="bmk" id="bmkRibbon" hidden></div><div class="pageinfo" id="pageInfo"></div><div id="text"></div></div>
+      <div class="hint" id="hint">اضغط على أي آية لعرض تفسيرها تحت.</div>
+    </main>
+  </div>
+  <div id="sheet" hidden>
+    <div class="sheet-head">
+      <strong id="sel"></strong>
+      <button id="sheetClose" class="x" aria-label="إغلاق">×</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-t="written">التفسير المكتوب</button>
+      <button class="tab" data-t="words">معاني الكلمات</button>
+      <button class="tab" data-t="audio">التفسير الصوتي</button>
+    </div>
+    <div id="tab-written" class="tabbody">
+      <div class="trow">
+        <select id="tafsirSel" aria-label="التفسير"></select>
+        <button id="speakBtn" class="speak" title="قراءة التفسير بصوت آلي" aria-label="قراءة التفسير بصوت آلي">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+      </div>
+      <div class="robot" id="robotNote">القراءة بصوت آلي (قراءة نص التفسير المعروض فقط)، وليست صوت شيخ.</div>
+      <div id="tafsirText" class="tafsir"></div>
+    </div>
+    <div id="tab-words" class="tabbody" hidden>
+      <div id="wordsBox" class="words"></div>
+      <p class="note">معاني الكلمات كلمة بكلمة من quran.com (بالإنجليزية كما في المصدر، ولا يتوفر المعنى العربي لكل كلمة فيه). اضغط الكلمة لسماع نطقها.</p>
+    </div>
+    <div id="tab-audio" class="tabbody" hidden>
+      <a id="tafFullDl" class="btn ghost dlall" href="#" hidden>⬇ تحميل التفسير كامل (صوت آية المولّد)</a>
+      <div id="audioTafsir"></div>
+      <p class="note">التفسير الصوتي هنا: «التفسير الميسّر» مقروء بصوت آية المولّد (صوت آلي، مش تسجيل لشيخ). الصوت مقسّم لمقاطع، كل مقطع يجمّع آية أو أكتر، والتشغيل يبدأ من أول المقطع اللي بيغطي الآية المختارة.</p>
+    </div>
+  </div>
+</section>
+
+<!-- مواقيت الصلاة -->
+<section id="v-prayer" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2>مواقيت الصلاة</h2><button id="locBtn" class="hbtn">تحديث الموقع</button></header>
+  <main class="page">
+    <div class="card big" id="nextCard"><div class="small">الصلاة القادمة</div><div id="nextName" class="nm">—</div><div id="nextCount" class="count">--:--:--</div></div>
+    <div class="meta" id="prayerMeta"></div>
+    <div id="prayerList" class="plist"></div>
+    <div id="cityBox" class="card" hidden>
+      <p>لم نستطع تحديد موقعك تلقائيًا. اكتب مدينتك:</p>
+      <div class="frm"><input id="cityIn" placeholder="المدينة (مثال: Tanta)"><input id="countryIn" placeholder="الدولة (مثال: Egypt)"><button id="cityGo" class="btn">عرض</button></div>
+    </div>
+    <div class="card">
+      <label class="sw"><input type="checkbox" id="notifToggle"> <span>تنبيه قبل كل أذان بـ ١٥ دقيقة</span></label>
+      <div class="small" id="notifState"></div>
+      <button id="notifTest" class="btn ghost">جرّب التنبيه الآن</button>
+      <p class="note">التنبيه يعمل طالما الموقع مفتوح (حتى لو في تبويب خلفي) وبعد السماح بالإشعارات. للتنبيه وهو مقفول: ثبّت الموقع على الشاشة الرئيسية. على أندرويد غالبًا يشتغل، لكن المتصفح ممكن يوقفه لتوفير البطارية. على iPhone لازم iOS 16.4 أو أحدث والموقع مثبّت. مفيش موقع ويب بيضمن التنبيه 100% زي تطبيقات الموبايل.</p>
+      <p class="src">المصدر: Aladhan API (aladhan.com). طريقة الحساب تتغير من الإعدادات.</p>
+    </div>
+  </main>
+</section>
+
+<!-- السبحة -->
+<section id="v-tasbeeh" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2>السبحة</h2><button id="tsReset" class="hbtn">تصفير</button></header>
+  <main class="page center">
+    <div class="chips" id="tsPhrases"></div>
+    <input id="tsCustom" placeholder="أو اكتب ذكرك هنا">
+    <div class="chips" id="tsTargets"></div>
+    <button id="tsBtn" class="ring" aria-label="عدّ"><span id="tsCount">0</span><small id="tsLabel"></small></button>
+    <div class="small" id="tsTotal"></div>
+  </main>
+</section>
+
+<!-- أسماء الله الحسنى -->
+<section id="v-names" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2>أسماء الله الحسنى</h2></header>
+  <main class="page">
+    <input id="namesSearch" placeholder="ابحث عن اسم...">
+    <div id="namesGrid" class="ngrid"></div>
+    <p class="src">المصدر: Aladhan API (aladhan.com/asma-al-husna). المعنى المعروض بالإنجليزية كما في المصدر.</p>
+  </main>
+</section>
+
+<!-- الأذكار -->
+<section id="v-azkar" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2 id="azTitle">الأذكار</h2><button id="azReset" class="hbtn">إعادة</button></header>
+  <main class="page">
+    <div id="azList"></div>
+    <p class="src">المصدر: حصن المسلم (hisnmuslim.com). النصوص كما هي في المصدر. اضغط على الذكر لعدّ التكرار.</p>
+  </main>
+</section>
+
+<!-- القبلة -->
+<section id="v-qibla" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2>القبلة</h2></header>
+  <main class="page center">
+    <div class="compass" id="compass"><div class="needle" id="needle"></div><div class="kaaba"></div></div>
+    <div class="count" id="qDeg">--</div>
+    <div class="small" id="qInfo">جاري تحديد موقعك...</div>
+    <button id="qCompass" class="btn" hidden>تفعيل البوصلة</button>
+    <p class="note">الدرجة هي اتجاه القبلة من الشمال الحقيقي. لو الجهاز فيه حساس بوصلة، السهم بيتحرك معاك. لو لا، وجّه الشمال بنفسك بأي بوصلة. معايرة حساس الموبايل ممكن تفرق، فاتأكد بمكان تعرفه.</p>
+    <p class="src">المصدر: Aladhan Qibla API، ولو مفيش نت بيتحسب الاتجاه محليًا بالمعادلة الجغرافية.</p>
+  </main>
+</section>
+
+<!-- قصص الأنبياء -->
+<section id="v-stories" class="view" hidden>
+  <header class="top"><a class="back" href="#home" aria-label="الرئيسية">›</a><h2>قصص الأنبياء</h2><button id="stAll" class="hbtn" hidden>كل القصص</button></header>
+  <main class="page">
+    <div id="stList"></div>
+    <div id="storyPage" hidden>
+      <h3 id="storyName" class="story-title"></h3>
+      <div id="storyAudio"></div>
+      <div class="trow strow">
+        <button id="storySpeak" class="speak" title="قراءة القصة بصوت آلي" aria-label="قراءة القصة بصوت آلي">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+        <span class="small">اقرأ القصة بصوت آلي من جهازك</span>
+      </div>
+      <div class="robot">القراءة الآلية بتقرا نص القصة المعروض بصوت الجهاز، ومش صوت شيخ. لو فيه تلاوة مسجلة فوق فهي بصوت الشيخ نبيل العوضي.</div>
+      <div id="storyText" class="story"></div>
+      <p class="src">نص القصة من كتب الإمام ابن كثير («قصص الأنبياء» و«البداية والنهاية») منقول كما هو من ويكي مصدر (ar.wikisource.org) من غير أي تغيير منّا.</p>
+    </div>
+    <p class="src" id="stSrc">نصوص القصص من كتب الإمام ابن كثير («قصص الأنبياء» و«البداية والنهاية») منقولة كما هي من ويكي مصدر (ar.wikisource.org). التلاوات المسجلة بصوت الشيخ نبيل العوضي من أرشيف الإنترنت (archive.org). القصص اللي مفيهاش تلاوة مسجلة بتتقرا بصوت آلي من جهازك.</p>
+  </main>
+</section>
+
+<!-- النوتة -->
+<section id="v-notes" class="view" hidden>
+  <header class="top"><a class="back" href="#home" aria-label="الرئيسية">›</a><h2>النوتة</h2><button id="ntAdd" class="hbtn">+ جديدة</button></header>
+  <main class="page">
+    <div id="ntListWrap">
+      <input id="ntSearch" placeholder="ابحث في النوت...">
+      <div id="ntList"></div>
+      <p class="note">النوت بتتحفظ تلقائيًا على الجهاز ده أول بأول. المسح نهائي ومش بيرجع.</p>
+    </div>
+    <div id="ntEditor" hidden>
+      <input id="ntTitle" placeholder="العنوان">
+      <textarea id="ntBody" placeholder="اكتب هنا..." rows="14"></textarea>
+      <div class="frm">
+        <button id="ntDone" class="btn">تم ✓</button>
+        <button id="ntShare" class="btn ghost">مشاركة</button>
+        <button id="ntDel" class="btn ghost red">مسح النوتة</button>
+      </div>
+      <div class="small" id="ntSaved"></div>
+    </div>
+  </main>
+</section>
+
+<!-- الإعدادات -->
+<section id="v-settings" class="view" hidden>
+  <header class="top"><a class="back" href="#home">›</a><h2>الإعدادات</h2></header>
+  <main class="page">
+    <div class="card"><label>القارئ (للمصحف)</label><select id="setReciter"></select></div>
+    <div class="card"><label>التفسير الافتراضي</label><select id="setTafsir"></select></div>
+    <div class="card"><label>صوت قراءة التفسير الآلي</label><select id="setVoice"></select><div class="small" id="voiceInfo"></div><button id="voiceTest" class="btn ghost">جرّب الصوت</button></div>
+    <div class="card"><label>المظهر</label><div class="seg" id="themeSeg"><button data-th="light">أبيض</button><button data-th="dark">داكن</button></div></div>
+    <div class="card"><label>طريقة حساب المواقيت</label><select id="setMethod"></select></div>
+    <div class="card"><label>حجم خط المصحف: <b id="fsVal"></b></label><input type="range" id="setFont" min="20" max="44" step="2"></div>
+    <div class="card"><label>حفظ الإعدادات</label><div class="small">كل إعداداتك (القارئ، التفسير، الصوت، المظهر، طريقة الحساب، حجم الخط، التنبيهات) بتتحفظ تلقائيًا على الجهاز ده، وبتفضل زي ما هي من جلسة للتانية طالما بتفتح الموقع من نفس المتصفح أو من التطبيق المثبّت على الشاشة الرئيسية. لو فتحت الموقع من لينك جوه واتساب أو في وضع سري (خاص)، المتصفح ممكن ما يحفظش: ساعتها افتحه في المتصفح العادي (من قائمة ⋮ اختر «فتح في المتصفح») أو ثبّته.</div></div>
+    <div class="card"><button id="installBtn" class="btn" hidden>تثبيت على الشاشة الرئيسية</button><div class="small" id="installInfo"></div></div>
+  </main>
+</section>
+
+<audio id="player" preload="none"></audio>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+</body>
+</html>
