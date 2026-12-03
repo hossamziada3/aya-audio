@@ -92,6 +92,7 @@ function route(){
 var ayaLayer=false,navSwallow=false;
 window.addEventListener('popstate',function(){
  if(!ayaLayer)return;
+ if((location.hash||'').indexOf('#mushaf')!==0){ayaLayer=false;return} /* تنقل جديد (زي ⚙ الإعدادات) مش رجوع: سيب الراوت يشتغل */
  ayaLayer=false;navSwallow=true;setTimeout(function(){navSwallow=false},300);
  if(!$('sheet').hidden){closeSheet();return}
  if(sel){sel=null;startK=null;markSel();return}
@@ -118,8 +119,8 @@ function markBmk(){
  if(!rb)return;
  var bs=+store.get('bookmark_s',0),here=b===page&&(!bs||bs===viewS);
  rb.hidden=!here;
- bg.hidden=!(b&&!here);bg.textContent=b?'🔍 روح للعلامة: '+(bs&&sMode?surahs[bs-1][1]+' ص '+ar(b-sFirst(bs)+1):'ص '+ar(b))+' ›':'';
- bb.textContent='🔖';bb.classList.toggle('on',here);bb.title=here?'شيل العلامة':'علّم مكانك';bb.setAttribute('aria-label',bb.title);
+ bg.hidden=!(b&&!here);bg.textContent=b?'العلامة: '+(bs&&sMode?surahs[bs-1][1]+' ص '+ar(b-sFirst(bs)+1):'ص '+ar(b))+' ›':'';
+ bb.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>';bb.classList.toggle('on',here);bb.title=here?'شيل العلامة':'علّم مكانك';bb.setAttribute('aria-label',bb.title);
 }
 function curSurah(){
  if(sel)return +sel.split(':')[0];
@@ -136,7 +137,14 @@ function buildMushaf(){
  var ts=$('tafsirSel');TAFSIRS.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];ts.appendChild(o)});
  ts.value=store.get('tafsir',16);
  ts.onchange=function(){store.set('tafsir',ts.value);loadTafsir()};
- if(TAF_FULL_URL){var tfd=$('tafFullDl');tfd.hidden=false;tfd.href=TAF_FULL_URL}
+ if(TAF_FULL_URL){var tfd=$('tafFullDl');tfd.hidden=false;tfd.href=TAF_FULL_URL;
+  tfd.textContent='⬇ تحميل التفسير الصوتي كامل (٤٨٤ ميجا)';
+  var tfdArm=0;
+  tfd.addEventListener('click',function(e){
+   if(Date.now()<tfdArm)return;
+   e.preventDefault();tfdArm=Date.now()+8000;
+   toast('الملف كبير: حوالي ٤٨٤ ميجابايت، الأفضل تتحمّل على واي فاي. دوس تاني للتأكيد.',6000);
+  });}
  renderSurahs('');
  $('surahSearch').oninput=function(){renderSurahs(this.value.trim())};
  $('prevBtn').onclick=function(){turn(-1)};

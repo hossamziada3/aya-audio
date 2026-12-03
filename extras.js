@@ -91,7 +91,7 @@ function nextPrayer(){
  for(var i=0;i<times.length;i++){if(times[i].k!=='Sunrise'&&times[i].t>now)return times[i]}
  return null;
 }
-function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return pad2(h)+':'+pad2(m)+':'+pad2(s)}
+function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return ar(pad2(h))+':'+ar(pad2(m))+':'+ar(pad2(s))}
 function renderPrayer(){
  var l=$('prayerList');l.innerHTML='';
  var n=nextPrayer();
@@ -263,8 +263,8 @@ function loadAzkar(id){
 
 /* ---------- قصص الأنبياء ---------- */
 // النصوص من كتب ابن كثير عبر ويكي مصدر، والتلاوات المسجلة للشيخ نبيل العوضي من archive.org
-var ST=null,curStory=null,storyAudioEl=null;
-function pauseStoryAudio(){if(storyAudioEl)storyAudioEl.pause()}
+var ST=null,curStory=null,storyAudioEl=null,storyAudioEls=[];
+function pauseStoryAudio(){storyAudioEls.forEach(function(a){a.pause()})}
 function loadStories(cb){
  if(ST)return cb();
  fetch('data/stories.json').then(function(r){return r.json()}).then(function(j){ST=j;cb()}).catch(function(){$('stList').textContent='تعذر تحميل القصص. تأكد من الإنترنت في أول مرة.'});
@@ -298,8 +298,8 @@ function downloadFile(url,fname,btn){
 }
 function stBadges(s){
  var b=document.createElement('div');b.className='stbadges';
- if(s.audioLocal){var m0=document.createElement('span');m0.className='badge';m0.textContent='صوت آية المولّد (قراءة آلية)';b.appendChild(m0)}
- else if(s.audio){var m1=document.createElement('span');m1.className='badge';m1.textContent='تلاوة مسجلة بصوت الشيخ نبيل العوضي';b.appendChild(m1)}
+ if(s.audio){var m1=document.createElement('span');m1.className='badge';m1.textContent='تلاوة مسجلة بصوت الشيخ نبيل العوضي';b.appendChild(m1)}
+ if(s.audioLocal){var m0=document.createElement('span');m0.className='badge';m0.textContent='قراءة آلية مولّدة (صوت آية المولّد)';b.appendChild(m0)}
  return b;
 }
 function renderStoriesList(){
@@ -324,19 +324,23 @@ function openStory(id){
  $('stList').hidden=true;$('stSrc').hidden=true;$('storyPage').hidden=false;$('stAll').hidden=false;
  $('storyName').textContent=s.name;
  var ab=$('storyAudio');ab.innerHTML='';
- var src=s.audioLocal||s.audio;
- if(src){
-  var p=document.createElement('p');p.className='small';
-  p.textContent=s.audioLocal?'الصوت المولّد للقصة (صوت آية المولّد، مش شيخ):':'تلاوة مسجلة بصوت الشيخ نبيل العوضي (من أرشيف الإنترنت archive.org):';
-  ab.appendChild(p);
-  ab.appendChild(buildStoryPlayer(src));
-  if(s.audioLocal){
-   var dl2=document.createElement('button');dl2.className='storydl';
-   dl2.textContent='تحميل الصوت للجهاز';
-   dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg',dl2)};
-   ab.appendChild(dl2);
-  }
- }else{
+ if(s.audio){
+  var pr=document.createElement('p');pr.className='small';
+  pr.textContent='تلاوة مسجلة بصوت الشيخ نبيل العوضي (من أرشيف الإنترنت archive.org):';
+  ab.appendChild(pr);
+  ab.appendChild(buildStoryPlayer(s.audio));
+ }
+ if(s.audioLocal){
+  var pg=document.createElement('p');pg.className='small';
+  pg.textContent='قراءة آلية مولّدة (صوت آية المولّد، مش شيخ):';
+  ab.appendChild(pg);
+  ab.appendChild(buildStoryPlayer(s.audioLocal));
+  var dl2=document.createElement('button');dl2.className='storydl';
+  dl2.textContent='تحميل الصوت للجهاز';
+  dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg',dl2)};
+  ab.appendChild(dl2);
+ }
+ if(!s.audio&&!s.audioLocal){
   var p0=document.createElement('p');p0.className='small';
   p0.textContent='القصة دي للقراءة فقط، مفيش ليها صوت لسه.';
   ab.appendChild(p0);
@@ -361,7 +365,7 @@ function fmtT(sec){
  return m+':'+(s<10?'0':'')+s;
 }
 function buildStoryPlayer(src){
- var a=new Audio();a.preload='metadata';a.src=src;storyAudioEl=a;
+ var a=new Audio();a.preload='metadata';a.src=src;storyAudioEl=a;storyAudioEls.push(a);
  var wrap=document.createElement('div');wrap.className='aplayer';
  var play=document.createElement('button');play.className='speak';play.setAttribute('aria-label','تشغيل/إيقاف');
  var SVG_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>';
@@ -374,7 +378,7 @@ function buildStoryPlayer(src){
  wrap.appendChild(back);wrap.appendChild(play);wrap.appendChild(seek);wrap.appendChild(tm);wrap.appendChild(fwd);
  var scrub=false;
  play.onclick=function(){if(a.paused){a.play().catch(function(){})}else a.pause()};
- a.onplay=function(){play.innerHTML=SVG_ON;play.classList.add('on')};
+ a.onplay=function(){play.innerHTML=SVG_ON;play.classList.add('on');storyAudioEls.forEach(function(x){if(x!==a)x.pause()})};
  a.onpause=function(){play.innerHTML=SVG_OFF;play.classList.remove('on')};
  a.onended=function(){play.innerHTML=SVG_OFF;play.classList.remove('on')};
  a.ontimeupdate=function(){if(!scrub){seek.value=a.duration?Math.round(a.currentTime/a.duration*1000):0}tm.textContent=fmtT(a.currentTime)+' / '+fmtT(a.duration)};

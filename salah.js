@@ -8,7 +8,7 @@ var KEYS=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
 function pad2(n){return (n<10?'0':'')+n}
 function ddmmyyyy(d){return pad2(d.getDate())+'-'+pad2(d.getMonth()+1)+'-'+d.getFullYear()}
 function fmt(hm){var h=+hm.split(':')[0],m=hm.split(':')[1],s=h>=12?'م':'ص';h=h%12||12;return ar(h)+':'+ar(m)+'\u00a0'+s}
-function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return pad2(h)+':'+pad2(m)+':'+pad2(s)}
+function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return ar(pad2(h))+':'+ar(pad2(m))+':'+ar(pad2(s))}
 function jget(k){try{return JSON.parse(store.get(k,''))}catch(e){return null}}
 store.set('notif','0'); /* نوقف التنبيه القديم؛ التنبيه الجديد هنا */
 
@@ -38,7 +38,7 @@ box.innerHTML=
 ' <label class="small" style="display:block;margin-top:10px">قبل الأذان بـ <select id="slLead"></select></label>'+
 ' <div class="small" id="slNState"></div>'+
 ' <button id="slTest" class="btn ghost">جرّب التنبيه الآن</button>'+
-' <p class="note">يعمل والموقع مفتوح (حتى في تبويب خلفي) بعد السماح بالإشعارات. لو الإشعارات غير مسموحة سيظهر تنبيه داخل الصفحة مع صوت واهتزاز. للتنبيه والموقع مقفول ثبّته على الشاشة الرئيسية، ولا يضمنه أي موقع ويب بنسبة ١٠٠٪ مثل تطبيقات الموبايل.</p>'+
+' <p class="note">يعمل والموقع مفتوح (حتى في تبويب خلفي) بعد السماح بالإشعارات. لو الإشعارات غير مسموحة سيظهر تنبيه داخل الصفحة مع صوت واهتزاز. للتنبيه والموقع مقفول: ثبّت الموقع على الشاشة الرئيسية (على آيفون يلزم iOS 16.4 أو أحدث)، ولا يضمنه أي موقع ويب بنسبة ١٠٠٪ مثل تطبيقات الموبايل.</p>'+
 '</div>'+
 '<p class="src">المصدر: Aladhan API (aladhan.com). طريقة الحساب من الإعدادات.</p>';
 page.insertBefore(box,page.firstChild);

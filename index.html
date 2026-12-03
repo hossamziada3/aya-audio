@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -23,7 +23,7 @@
     <div class="hero-next" id="heroNext">جاري تحديد مواقيت الصلاة...</div>
   </div>
   <div class="grid" id="tiles"></div>
-  <div class="hero-note small">المصحف كامل بصوت ٩ قرّاء · قصص الأنبياء كاملة (صوت وقراءة وتفسير) · النوتة بتتحفظ لوحدها · من غير نت، ومجاناً للأبد</div>
+  <div class="hero-note small">المصحف كامل بصوت ٩ قرّاء · قصص الأنبياء كاملة (صوت وقراءة وتفسير) · النوتة بتتحفظ لوحدها · النصوص تشتغل من غير نت بعد أول زيارة (الصوت والتفسير والمواقيت محتاجة نت) · ومجاناً للأبد</div>
   <p class="foot">مصادر المحتوى مذكورة داخل كل قسم. لا يوجد في الموقع أي نص ديني مكتوب من عندنا.</p>
 </section>
 
@@ -55,7 +55,7 @@
         <button id="bmkGo" class="b-link" hidden></button>
         <div id="morePanel" class="morep" hidden>
           <div class="mg">شغّل</div>
-          <button id="restartBtn">↺ ابدأ من الأول</button>
+          <button id="restartBtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3.2-6.9"/><path d="M3 4v5h5"/></svg> ابدأ من الأول</button>
           <button id="playAyah">الآية دي</button>
           <button id="playPage">الصفحة دي</button>
           <button id="playSurah">السورة كلها</button>
@@ -199,7 +199,7 @@
     <div id="ntListWrap">
       <input id="ntSearch" placeholder="ابحث في النوت...">
       <div id="ntList"></div>
-      <p class="note">النوت بتتحفظ تلقائيًا على الجهاز ده أول بأول. المسح نهائي ومش بيرجع.</p>
+      <p class="note">النوت بتتحفظ تلقائيًا على الجهاز ده أول بأول، والمسح نهائي ومش بيرجع. النوت والعلامات محلية على جهازك بس: مسح بيانات المتصفح بيحذفها، ومفيش مزامنة ولا نسخة احتياطية.</p>
     </div>
     <div id="ntEditor" hidden>
       <input id="ntTitle" placeholder="العنوان">
@@ -224,14 +224,24 @@
     <div class="card"><label>طريقة حساب المواقيت</label><select id="setMethod"></select></div>
     <div class="card"><label>حجم خط المصحف: <b id="fsVal"></b></label><input type="range" id="setFont" min="20" max="44" step="2"></div>
     <div class="card"><label>حفظ الإعدادات</label><div class="small">كل إعداداتك (القارئ، التفسير، الصوت، المظهر، طريقة الحساب، حجم الخط، التنبيهات) بتتحفظ تلقائيًا على الجهاز ده، وبتفضل زي ما هي من جلسة للتانية طالما بتفتح الموقع من نفس المتصفح أو من التطبيق المثبّت على الشاشة الرئيسية. لو فتحت الموقع من لينك جوه واتساب أو في وضع سري (خاص)، المتصفح ممكن ما يحفظش: ساعتها افتحه في المتصفح العادي (من قائمة ⋮ اختر «فتح في المتصفح») أو ثبّته.</div></div>
+    <div class="card"><label>المصادر والتراخيص</label><div class="small" style="line-height:2">
+نص المصحف: بالرسم العثماني (رواية حفص) وبترقيم مصحف المدينة (٦٠٤ صفحات)، مطابق لنص quran.com. يُفضّل مراجعة النص من متخصص قبل أي نشر تجاري.<br>
+التلاوات: بتتبث وقت التشغيل من everyayah.com (مش محفوظة على الموقع)، ولو الموقع ده اتوقف هتتوقف. شروط استخدامها على مسؤولية ناشر الموقع: راجعها قبل أي استخدام تجاري.<br>
+التفسير المكتوب: من quran.com (الميسر، السعدي، ابن كثير، الطبري، القرطبي، الوسيط، البغوي).<br>
+التفسير الصوتي: «التفسير الميسّر» مقروء بصوت مولّد آليًا (آية المولّد)، مش تسجيل لشيخ.<br>
+معاني الكلمات: «الميسر في غريب القرآن الكريم» (مجمع الملك فهد لطباعة المصحف الشريف).<br>
+أصوات الأذكار والأسماء: مقاطع مولّدة آليًا (قراءة آلية، مش تسجيل بشري). نصوص الأذكار من «حصن المسلم»، وشرح الأسماء للدكتور سعيد بن علي القحطاني.<br>
+قصص الأنبياء: النص من كتب ابن كثير عبر ويكي مصدر؛ ١٩ قصة بتلاوة مسجلة بصوت الشيخ نبيل العوضي (archive.org)، والباقي بقراءة آلية مولّدة.<br>
+المواقيت والقبلة: aladhan.com. الخدمات الخارجية دي لو اتوقفت، الأجزاء المعتمدة عليها هتتوقف.
+</div></div>
     <div class="card"><button id="setSave2" class="btn">حفظ ورجوع</button></div>
     <div class="card"><button id="installBtn" class="btn" hidden>تثبيت على الشاشة الرئيسية</button><div class="small" id="installInfo"></div></div>
   </main>
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=24"></script>
-<script src="extras.js?v=24"></script>
-<script src="salah.js?v=24"></script>
+<script src="app.js?v=25"></script>
+<script src="extras.js?v=25"></script>
+<script src="salah.js?v=25"></script>
 </body>
 </html>

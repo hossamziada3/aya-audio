@@ -1,5 +1,5 @@
-var C='aya-v24';
-var SHELL=['./','index.html','style.css?v=24','app.js?v=24','extras.js?v=24','salah.js?v=24','manifest.json','icons/icon-192.png','icons/icon-512.png','data/meta.json','data/asma-explain.json','data/azkar.json','data/quran.json','data/stories.json','data/tafsir-map.json','data/gharib.json'];
+var C='aya-v25';
+var SHELL=['./','index.html','style.css?v=25','app.js?v=25','extras.js?v=25','salah.js?v=25','manifest.json','icons/icon-192.png','icons/icon-512.png','data/meta.json','data/asma-explain.json','data/azkar.json','data/quran.json','data/stories.json','data/tafsir-map.json','data/gharib.json'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(SHELL)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==C}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){
