@@ -58,6 +58,12 @@ if(window.ResizeObserver)new ResizeObserver(syncH).observe(bar);window.addEventL
 
 /* ---------- الموقع ---------- */
 function setMeta(t,err){var m=$('slMeta');m.textContent=t;m.className='meta'+(err?' slerr':'')}
+function clearPlace(){
+ place=null;times=[];todayDay=null;lastN=0;status='idle';tzName='';
+ store.set('sl_place','');store.set('loc','');
+ $('slList').innerHTML='';$('slName').textContent='—';$('slCount').textContent='--:--:--';
+ $('slBarT').textContent='حدد موقعك لعرض الصلاة القادمة';
+}
 function geoErr(e,auto){
  var msg=e&&e.code===1?'تم رفض إذن الموقع. المواقيت تحتاج موقعك: اضغط «استخدم موقعي» واسمح به، أو اسمح به من إعدادات المتصفح (أيقونة القفل بجانب العنوان)، أو اختر مدينتك يدويًا من الأسفل.':
   e&&e.code===3?'انتهت مهلة تحديد الموقع. جرّب مرة أخرى أو اختر مدينتك يدويًا.':'تعذر تحديد موقعك. اختر مدينتك يدويًا من الأسفل.';
@@ -72,7 +78,7 @@ function requestGeo(userTap,quiet){
   place={lat:lat,lon:lon,src:'gps',label:moved?'':(place.label||'')};
   store.set('loc',JSON.stringify({lat:lat,lon:lon,t:Date.now()}));
   savePlace();loadTimes();if(!place.label)labelPlace();
- },function(e){if(userTap||!place)geoErr(e,false)},{enableHighAccuracy:false,timeout:20000,maximumAge:userTap?600000:300000});
+ },function(e){if(e&&e.code===1&&place&&!place.city){clearPlace();geoErr(e,false)}else if(userTap||!place)geoErr(e,false)},{enableHighAccuracy:false,timeout:20000,maximumAge:userTap?600000:300000});
 }
 $('slGeo').onclick=function(){
  if(place&&place.city){place=null;savePlace();store.set('sl_place','')}
@@ -204,18 +210,16 @@ $('slTest').onclick=function(){askPerm(function(){nState();fire('الصلاة ا
 bar.addEventListener('click',function(){if(status==='err')loadTimes()});
 
 /* ---------- البدء ---------- */
-if(place)loadTimes();
-else{
- $('slBarT').textContent='حدد موقعك لعرض الصلاة القادمة';
- setMeta('المواقيت تحتاج موقعك. اضغط «استخدم موقعي» واسمح للمتصفح، أو اختر مدينتك من الأسفل.');
-}
-/* عند كل فتح: اطلب الموقع (يظهر طلب الإذن أول مرة) وحدّث الإحداثيات لو كانت من الجهاز */
 (function(){
- var go=function(){ if(place&&place.city)return; requestGeo(false) };
- if(window.isSecureContext&&navigator.geolocation){
-  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(st){if(st.state!=='denied')go();else if(!place)geoErr({code:1},false)}).catch(go)}
-  else go();
- }
+ var secure=window.isSecureContext&&navigator.geolocation;
+ var neutral=function(){$('slBarT').textContent='حدد موقعك لعرض الصلاة القادمة';setMeta('المواقيت تحتاج موقعك. اضغط «استخدم موقعي» واسمح للمتصفح، أو اختر مدينتك من الأسفل.')};
+ var start=function(state){
+  if(state==='denied'&&place&&!place.city){clearPlace();geoErr({code:1},false);return}
+  if(place)loadTimes();else if(state==='denied')geoErr({code:1},false);else neutral();
+  if(secure&&state!=='denied'&&!(place&&place.city))requestGeo(false);
+ };
+ if(secure&&navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(function(st){start(st.state)}).catch(function(){start('unknown')});
+ else start('unknown');
 })();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&place&&!place.city&&Date.now()-((jget('loc')||{}).t||0)>600000)requestGeo(false)});
 
