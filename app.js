@@ -478,6 +478,10 @@ function bindPlayer(el){
 /* ---- محرك صوت متصل (Web Audio): تحميل وفك ترميز المقاطع التالية مسبقاً وجدولة بداية كل مقطع على نهاية السابق بالضبط ---- */
 var AC=null,bufs={},tails=[],hoAt=0;
 function ac(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C){try{AC=new C()}catch(e){}}}return AC}
+var IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function unlockAC(){var c=ac();if(c&&c.state!=='running'){try{var p=c.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}return c}
+['touchend','click'].forEach(function(n){document.addEventListener(n,function(){if(AC&&AC.state!=='running'){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}},{passive:true})});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&AC&&AC.state!=='running'){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}});
 function fetchBuf(url){
  if(bufs[url])return bufs[url];
  return bufs[url]=fetch(url).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){
@@ -515,10 +519,15 @@ WA.prototype={
  },
  play:function(when){
   var me=this;me.paused=false;me._want=true;me._at=when||0;
-  var c=ac();if(c&&c.state!=='running'){try{c.resume()}catch(e){}}
+  var c=ac(),gate=me._p;
+  if(c&&c.state!=='running'){
+   var rp;try{rp=c.resume()}catch(e){}
+   if(rp&&rp.then)gate=Promise.race([rp.catch(function(){}),new Promise(function(r){setTimeout(r,800)})]).then(function(){return me._p});
+  }
   me._emit('play');
-  return me._p.then(function(){
+  return gate.then(function(){
    if(!me._want||me._dead)return;
+   if(!me._fail&&c&&c.state!=='running'&&!me._n)me._fail=1;
    if(me._fail){
     var h=me._h=new Audio(me.src);h.preload='auto';
     h.onended=function(){me.paused=true;me._emit('ended')};
@@ -535,7 +544,7 @@ WA.prototype={
  }
 };
 function killTails(){tails.forEach(function(t){t._want=false;t.paused=true;t._kill()});tails=[]}
-function useWA(){return playMode==='recite'&&!!ac()}
+function useWA(){return playMode==='recite'&&!IS_IOS&&!!ac()}
 function mkAudio(url){var a;if(useWA()){a=new WA(url)}else{a=new Audio();a.preload='auto';a.src=url}return bindPlayer(a)}
 function getAudio(url){
  var a=pre[url];
@@ -594,12 +603,18 @@ setInterval(function(){
 },25);
 window.AyaDbg={gaps:[],log:function(){return this.gaps}};
 function playAt(t){if(t>0){var el=player;if(el.readyState>=1){try{el.currentTime=t}catch(e){}}else{var h=function(){el.removeEventListener('loadedmetadata',h);try{el.currentTime=t}catch(e){}};el.addEventListener('loadedmetadata',h)}}}
+function watchSound(){
+ clearTimeout(watchSound.t);
+ watchSound.t=setTimeout(function(){
+  if(playMode&&player&&player instanceof WA&&AC&&AC.state!=='running'&&!player.paused)toast('الصوت مش شغّال: اتأكد من زرار الصامت وإن الصوت مرفوع، واضغط شغّل تاني',7000);
+ },1200);
+}
 function playCurrent(t0){
  var k=queue[qi];if(!k){stop();return}
  var p=k.split(':');
  var pg=kmap[k],ks=+p[0];if(pg&&(pg!==page||ks!==viewS))goS(ks,pg);
  switchTo(ayahUrl(k));
- playAt(t0);var pp=player.play(hoAt);if(pp&&pp.catch)pp.catch(function(){});preloadNext();
+ playAt(t0);var pp=player.play(hoAt);if(pp&&pp.catch)pp.catch(function(e){if(e&&e.name==='AbortError')return;if(player&&player.paused)toast('مفيش صوت طلع: اتأكد من زرار الصامت وإن الصوت مرفوع، واضغط شغّل تاني',7000)});watchSound();preloadNext();
  document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('playing',e.dataset.k===k)});
  $('nowPlaying').textContent='يُتلى الآن: سورة '+surahs[p[0]-1][1]+' آية '+ar(p[1])+(reciteRepeat?' · تكرار':'');
  var el=document.querySelector('.ayah.playing');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'});
@@ -607,7 +622,7 @@ function playCurrent(t0){
 function tafsirPlay(t0){
  var u=tList[ti];if(!u){stop();return}
  playMode='tafsir';
- switchTo(u);playAt(t0);player.play().catch(function(){});preloadNext();
+ switchTo(u);playAt(t0);player.play().catch(function(e){if(e&&e.name==='AbortError')return;toast('مفيش صوت طلع: اتأكد من زرار الصامت وإن الصوت مرفوع، واضغط شغّل تاني',7000)});preloadNext();
  var seg=tSegs[ti];
  document.querySelectorAll('.ayah.playing').forEach(function(e){e.classList.remove('playing')});
  $('nowPlaying').textContent='التفسير الصوتي (الميسر - صوت آية المولّد): سورة '+surahs[seg[0]-1][1]+' الآيات '+ar(seg[1])+'–'+ar(seg[2])+(tRepeat?' · تكرار':'');
