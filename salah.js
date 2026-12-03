@@ -7,7 +7,7 @@ var NAMES={Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'ال
 var KEYS=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
 function pad2(n){return (n<10?'0':'')+n}
 function ddmmyyyy(d){return pad2(d.getDate())+'-'+pad2(d.getMonth()+1)+'-'+d.getFullYear()}
-function fmt(hm){var h=+hm.split(':')[0],m=hm.split(':')[1],s=h>=12?'م':'ص';h=h%12||12;return ar(h)+':'+ar(m)+' '+s}
+function fmt(hm){var h=+hm.split(':')[0],m=hm.split(':')[1],s=h>=12?'م':'ص';h=h%12||12;return ar(h)+':'+ar(m)+'\u00a0'+s}
 function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return pad2(h)+':'+pad2(m)+':'+pad2(s)}
 function jget(k){try{return JSON.parse(store.get(k,''))}catch(e){return null}}
 store.set('notif','0'); /* نوقف التنبيه القديم؛ التنبيه الجديد هنا */
@@ -49,7 +49,12 @@ lead.onchange=function(){store.set('sl_lead',lead.value)};
 /* شريط ثابت */
 var bar=document.createElement('a');bar.id='slBar';bar.href='#prayer';
 bar.innerHTML='<span id="slBarT">جاري تحديد الصلاة القادمة…</span>';
+var alertEl=document.createElement('div');alertEl.id='slAlert';alertEl.hidden=true;alertEl.innerHTML='<div id="slAlertT"></div><div id="slAlertB"></div><button type="button" id="slAlertX" aria-label="إغلاق">×</button>';document.body.insertBefore(alertEl,document.body.firstChild);
+var alertTimer;function showAlert(t,b){$('slAlertT').textContent=t;$('slAlertB').textContent=b;alertEl.hidden=false;clearTimeout(alertTimer);alertTimer=setTimeout(function(){alertEl.hidden=true},30000)}
+$('slAlertX').onclick=function(){alertEl.hidden=true};
 document.body.insertBefore(bar,document.body.firstChild);document.body.classList.add('hasbar');
+function syncH(){document.documentElement.style.setProperty('--slh',bar.offsetHeight+'px')}
+if(window.ResizeObserver)new ResizeObserver(syncH).observe(bar);window.addEventListener('resize',syncH);setTimeout(syncH,0);
 
 /* ---------- الموقع ---------- */
 function setMeta(t,err){var m=$('slMeta');m.textContent=t;m.className='meta'+(err?' slerr':'')}
@@ -137,7 +142,7 @@ function tick(){
  if(!n){loadTimes();return}
  var left=n.t-Date.now();
  $('slName').textContent=NAMES[n.k];$('slCount').textContent=hms(left);
- bt.textContent='الصلاة القادمة: '+NAMES[n.k]+' · '+fmt(n.hm)+' · بعد '+hms(left);
+ bt.innerHTML='<b></b><i></i>';bt.firstChild.textContent=NAMES[n.k]+' '+fmt(n.hm);bt.lastChild.textContent='بعد '+hms(left);
  var hn=$('heroNext');if(hn)hn.textContent='الصلاة القادمة: '+NAMES[n.k]+' · '+fmt(n.hm)+' · بعد '+hms(left);
  if(lastN!==n.t){lastN=n.t;if(todayDay)renderList(todayDay)}
 }
@@ -163,7 +168,7 @@ nState();
 var actx;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.frequency.value=660;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+1.2);o.start();o.stop(actx.currentTime+1.2)}catch(e){}}
 function fire(title,body){
- toast(title+' · '+body,20000);beep();
+ showAlert(title,body);beep();
  try{if(navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}
  if(nSupported()&&Notification.permission==='granted'){
   var opts={body:body,icon:'icons/icon-192.png',tag:'prayer-'+title,lang:'ar',dir:'rtl',vibrate:[200,100,200],data:{url:'./#prayer'}};
@@ -179,13 +184,14 @@ function checkAlerts(){
   if(p.k==='Sunrise')return;
   if(now>=p.t-L&&now<p.t){
    var key='slnt:'+p.t+':'+lead.value;if(store.get(key,''))return;store.set(key,'1');
-   fire('اقتربت صلاة '+NAMES[p.k],'باقي '+ar(Math.max(1,Math.ceil((p.t-now)/60000)))+' دقيقة على الأذان ('+fmt(p.hm)+')');
+   var mins=Math.max(1,Math.ceil((p.t-now)/60000));
+   fire((mins<=20?'اقتربت صلاة ':'الصلاة الجاية: ')+NAMES[p.k],'باقي\u00a0'+ar(mins)+'\u00a0دقيقة على الأذان ('+fmt(p.hm)+')');
   }
  });
 }
 setInterval(checkAlerts,10000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();checkAlerts()}});
-$('slTest').onclick=function(){askPerm(function(){nState();fire('اقتربت صلاة (تجربة)','هكذا سيظهر التنبيه قبل الأذان بـ '+ar(lead.value)+' دقيقة')})};
+$('slTest').onclick=function(){askPerm(function(){nState();fire('الصلاة الجاية: (تجربة)','هكذا سيظهر التنبيه قبل الأذان بـ '+ar(lead.value)+' دقيقة')})};
 bar.addEventListener('click',function(){if(status==='err')loadTimes()});
 
 /* ---------- البدء ---------- */
