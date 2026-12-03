@@ -346,7 +346,7 @@ function go(p){
    var k=v[0];
    if(!$('sheet').hidden){select(k);return} /* اللوحة مفتوحة: بدّل الآية */
    if(sel===k){sel=null;markSel();history.replaceState(null,'','#mushaf?p='+page);return}
-   sel=k;markSel();history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
+   sel=k;startK=null;markSel();history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
   };
   box.appendChild(sp);box.appendChild(document.createTextNode(' '));
  });
@@ -365,7 +365,7 @@ function closeSheet(){
 }
 function markSel(){document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('sel',e.dataset.k===sel)})}
 function select(k){
- sel=k;markSel();$('side').classList.remove('open');history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
+ sel=k;startK=null;markSel();$('side').classList.remove('open');history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
  var p=k.split(':');
  $('sel').textContent='سورة '+surahs[p[0]-1][1]+' · آية '+ar(p[1]);
  $('sheet').hidden=false;$('hint').hidden=true;$('v-mushaf').style.paddingBottom='55vh';
