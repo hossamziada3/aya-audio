@@ -338,7 +338,7 @@ App.speakText=speakText;App.stopSpeak=stopSpeak;App.arVoices=arVoices;
 /* ---------- التلاوة والتفسير الصوتي ---------- */
 function startQueue(list,i,cont){stopTafsirAudio();stopSpeak();playMode='recite';queue=list;qi=i;qCont=!!cont;playCurrent()}
 /* ---- تشغيل متصل بدون تقطيع: تحميل مسبق للمقطعين التاليين + تبديل قبل نهاية المقطع بلحظة ---- */
-var pre={},LEAD_SEC=0.06;
+var pre={},LEAD_SEC=0.1;
 function bindPlayer(el){
  if(el._b)return el;el._b=1;
  el.addEventListener('ended',function(){if(el===player&&!el._adv){el._adv=1;onPlayerEnded()}});
