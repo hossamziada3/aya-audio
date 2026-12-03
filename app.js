@@ -82,13 +82,21 @@ function route(){
  if(v==='settings'&&cur.v!=='settings')saveOrigin();
  if(v!=='settings')cur={v:v,h:location.hash||'#home'};else cur.v='settings';
  VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v});
- if(v!=='mushaf'){stop();$('sheet').hidden=true}
+ if(v!=='mushaf'){stop();$('sheet').hidden=true;ayaLayer=false}
  window.scrollTo(0,0);
  if(v==='mushaf')openMushaf();
  if(window.Extras&&Extras.show)Extras.show(v,h);
  if(pendingRestore&&v!=='settings'){var po=pendingRestore;pendingRestore=null;setTimeout(function(){applyRestore(po)},80);setTimeout(function(){window.scrollTo(0,po.y||0)},600)}
 }
-window.addEventListener('hashchange',route);
+/* الرجوع خطوة واحدة بس: يقفل لوحة التفسير أو يشيل تعليم الآية من غير ما يطلع من الصفحة */
+var ayaLayer=false,navSwallow=false;
+window.addEventListener('popstate',function(){
+ if(!ayaLayer)return;
+ ayaLayer=false;navSwallow=true;setTimeout(function(){navSwallow=false},300);
+ if(!$('sheet').hidden){closeSheet();return}
+ if(sel){sel=null;startK=null;markSel();return}
+});
+window.addEventListener('hashchange',function(){if(navSwallow){navSwallow=false;return}route()});
 
 /* ---------- المصحف ---------- */
 function openMushaf(){
@@ -345,7 +353,9 @@ function go(p){
    var k=v[0];
    if(!$('sheet').hidden){select(k);return} /* اللوحة مفتوحة: بدّل الآية */
    if(sel===k){sel=null;markSel();history.replaceState(null,'','#mushaf?p='+page);return}
-   sel=k;startK=null;markSel();history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
+   sel=k;startK=null;markSel();
+   var ah='#mushaf?p='+page+'&s='+viewS+'&a='+k;
+   if(ayaLayer)history.replaceState(null,'',ah);else{ayaLayer=true;history.pushState(null,'',ah)}
   };
   box.appendChild(sp);box.appendChild(document.createTextNode(' '));
  });
@@ -364,7 +374,9 @@ function closeSheet(){
 }
 function markSel(){document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('sel',e.dataset.k===sel)})}
 function select(k){
- sel=k;startK=null;markSel();$('side').classList.remove('open');history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
+ sel=k;startK=null;markSel();$('side').classList.remove('open');
+ var ah='#mushaf?p='+page+'&s='+viewS+'&a='+k;
+ if(ayaLayer)history.replaceState(null,'',ah);else{ayaLayer=true;history.pushState(null,'',ah)}
  var p=k.split(':');
  $('sel').textContent='سورة '+surahs[p[0]-1][1]+' · آية '+ar(p[1]);
  $('sheet').hidden=false;$('hint').hidden=true;$('v-mushaf').style.paddingBottom='55vh';
