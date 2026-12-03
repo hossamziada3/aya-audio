@@ -251,3 +251,13 @@ body.hasbar aside{top:calc(var(--slh,34px) + 56px)!important;height:calc(100vh -
 #v-mushaf,main,.layout{max-width:100%;overflow-x:clip}
 #mwrap{overflow:hidden;overflow:clip;padding:10px 6px 14px;margin:-10px -6px -14px;position:relative}
 #mushaf{overflow:visible!important}
+
+.nm-card{cursor:pointer}.nm-card .e{direction:rtl;padding:0 4px;line-height:1.4}
+.nm-play{margin:6px auto 0;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:inherit}.nm-play.on{background:var(--btn);color:var(--btntext)}
+.nm-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.nm-panel{background:var(--bg,var(--surface));color:var(--text);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px;box-sizing:border-box;text-align:right}
+.nm-h{display:flex;align-items:center;gap:10px}.nm-h .n{flex:1;font-family:'Amiri Quran',serif;font-size:34px;color:var(--accent);text-align:center}.nm-h .i{color:var(--gold)}
+.nm-x{background:none;border:0;font-size:28px;color:var(--muted);cursor:pointer}
+.nm-panel .nm-play{display:block;font-size:15px;padding:6px 18px}
+.nm-s{margin-top:14px}.nm-s b{color:var(--accent)}.nm-s p{margin:4px 0 0;line-height:2;white-space:pre-wrap}
+.nm-h .i{position:static;font-size:14px}

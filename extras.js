@@ -180,19 +180,59 @@ $('tsCustom').oninput=function(){var v=this.value.trim();if(v){ts.phrase=v;ts.co
 tsRender();
 
 /* ---------- أسماء الله الحسنى ---------- */
-var NM=null;
+// المعاني والشرح من كتاب «شرح أسماء الله الحسنى في ضوء الكتاب والسنة» للدكتور سعيد بن علي بن وهف القحطاني، عبر قاعدة rn0x/Names_Of_Allah_Json
+var NM=null,nmAudio=null,nmCur=null,nmOK=null;
 function loadNames(){
  if(NM)return;
- fetch('data/asma.json').then(function(r){return r.json()}).then(function(j){NM=j.data;drawNames('')}).catch(function(){$('namesGrid').textContent='تعذر التحميل'});
+ fetch('data/asma-explain.json').then(function(r){return r.json()}).then(function(j){NM=j;drawNames('');
+  fetch('asma/001.ogg',{method:'HEAD'}).then(function(r){nmOK=r.ok;if(nmOK)drawNames($('namesSearch').value.trim())}).catch(function(){nmOK=false})
+ }).catch(function(){$('namesGrid').textContent='تعذر التحميل'});
+}
+function nmStop(){if(nmAudio){nmAudio.pause();nmAudio=null}document.querySelectorAll('.nm-play.on').forEach(function(b){b.classList.remove('on');b.textContent='🔊 استمع'});nmCur=null}
+function nmPlayBtn(n){
+ var b=document.createElement('button');b.type='button';b.className='nm-play';b.textContent='🔊 استمع';
+ b.onclick=function(e){e.stopPropagation();
+  if(nmCur===n.n){nmStop();return}
+  nmStop();nmCur=n.n;b.classList.add('on');b.textContent='⏹ إيقاف';
+  var au=new Audio('asma/'+pad(n.n,3)+'.ogg');nmAudio=au;
+  au.onended=function(){if(nmCur===n.n)nmStop()};
+  au.onerror=function(){nmStop();b.style.display='none'};
+  var p=au.play();if(p&&p.catch)p.catch(function(){if(nmCur===n.n){nmStop();b.style.display='none'}});
+ };
+ return b;
+}
+function nmOpen(n){
+ nmStop();
+ var o=document.createElement('div');o.className='nm-ov';
+ var p=document.createElement('div');p.className='nm-panel';
+ var h=document.createElement('div');h.className='nm-h';
+ h.innerHTML='<span class="i"></span><div class="n"></div><button type="button" class="nm-x" aria-label="إغلاق">×</button>';
+ h.children[0].textContent=ar(n.n);h.children[1].textContent=n.a;
+ var close=function(){nmStop();o.remove();document.body.style.overflow=''};
+ h.children[2].onclick=close;o.onclick=function(e){if(e.target===o)close()};
+ p.appendChild(h);
+ if(nmOK)p.appendChild(nmPlayBtn(n));
+ var add=function(t,txt,cls){var d=document.createElement('div');d.className=cls||'nm-s';var k=document.createElement('b');k.textContent=t;var v=document.createElement('p');v.textContent=txt;d.appendChild(k);d.appendChild(v);p.appendChild(d)};
+ add('المعنى',n.m);
+ add('الشرح والتفسير',n.e);
+ if(n.r&&n.r.length)add('أسماء مشروحة معه',n.r.join('، '));
+ if(n.q&&n.q.length)add('من الأدلة',n.q.join('\n'));
+ var s=document.createElement('p');s.className='src';
+ s.innerHTML='المصدر: «شرح أسماء الله الحسنى في ضوء الكتاب والسنة»، د. سعيد بن علي بن وهف القحطاني، ص ';
+ var a=document.createElement('a');a.href=n.u;a.target='_blank';a.rel='noopener';a.textContent=ar(n.p)+' (الشاملة)';s.appendChild(a);
+ s.appendChild(document.createTextNode('. عبر قاعدة rn0x/Names_Of_Allah_Json. الشرح قد يكون مختصراً عن الأصل، وبعض الأسماء يشرحها المؤلف معاً.'));
+ p.appendChild(s);o.appendChild(p);document.body.appendChild(o);document.body.style.overflow='hidden';
 }
 function drawNames(f){
  var g=$('namesGrid');g.innerHTML='';
  var strip=function(s){return s.replace(/[\u064B-\u065F\u0670]/g,'')};
  NM.forEach(function(n){
-  if(f&&strip(n.name).indexOf(strip(f))<0&&n.transliteration.toLowerCase().indexOf(f.toLowerCase())<0&&n.en.meaning.toLowerCase().indexOf(f.toLowerCase())<0)return;
-  var d=document.createElement('div');d.className='nm-card';
-  d.innerHTML='<div class="i">'+ar(n.number)+'</div><div class="n"></div><div class="t"></div><div class="e"></div>';
-  d.children[1].textContent=n.name;d.children[2].textContent=n.transliteration;d.children[3].textContent=n.en.meaning;g.appendChild(d);
+  if(f&&strip(n.a).indexOf(strip(f))<0&&strip(n.m).indexOf(strip(f))<0)return;
+  var d=document.createElement('div');d.className='nm-card';d.tabIndex=0;
+  d.innerHTML='<div class="i">'+ar(n.n)+'</div><div class="n"></div><div class="e"></div>';
+  d.children[1].textContent=n.a;d.children[2].textContent=n.m.length>46?n.m.slice(0,44)+'…':n.m;
+  if(nmOK)d.appendChild(nmPlayBtn(n));
+  d.onclick=function(){nmOpen(n)};g.appendChild(d);
  });
 }
 $('namesSearch').oninput=function(){if(NM)drawNames(this.value.trim())};
