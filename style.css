@@ -209,3 +209,4 @@ body.hasbar aside{top:calc(var(--slh,34px) + 56px)!important;height:calc(100vh -
 .bmkflash2{filter:brightness(1.4) drop-shadow(0 0 6px var(--gold))}
 
 #text .ayah{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#slBar i{margin-inline-start:12px}
