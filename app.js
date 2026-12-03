@@ -82,7 +82,7 @@ function route(){
  if(v==='settings'&&cur.v!=='settings')saveOrigin();
  if(v!=='settings')cur={v:v,h:location.hash||'#home'};else cur.v='settings';
  VIEWS.forEach(function(x){$('v-'+x).hidden=x!==v});
- if(v!=='mushaf'){stop();stopSpeak();$('sheet').hidden=true}
+ if(v!=='mushaf'){stop();$('sheet').hidden=true}
  window.scrollTo(0,0);
  if(v==='mushaf')openMushaf();
  if(window.Extras&&Extras.show)Extras.show(v,h);
@@ -127,7 +127,7 @@ function buildMushaf(){
  bindPlayer(player);
  var ts=$('tafsirSel');TAFSIRS.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];ts.appendChild(o)});
  ts.value=store.get('tafsir',16);
- ts.onchange=function(){store.set('tafsir',ts.value);stopSpeak();loadTafsir()};
+ ts.onchange=function(){store.set('tafsir',ts.value);loadTafsir()};
  if(TAF_FULL_URL){var tfd=$('tafFullDl');tfd.hidden=false;tfd.href=TAF_FULL_URL}
  renderSurahs('');
  $('surahSearch').oninput=function(){renderSurahs(this.value.trim())};
@@ -161,7 +161,7 @@ function buildMushaf(){
    var segs=arr.filter(function(st){return st<=t&&tafClipEnd(s,st)>=f}).map(function(st){return [s,st,tafClipEnd(s,st)]});
    if(!segs.length){toast('مفيش تفسير صوتي للمقطع ده لسه');return}
    tSegs=segs;tList=segs.map(function(x){return tafUrl(x[0],x[1])});ti=0;tRepeat=$('rngRepeat').checked;
-   stopTafsirAudio();stopSpeak();playMode='tafsir';tafsirPlay();
+   stopTafsirAudio();playMode='tafsir';tafsirPlay();
   });
  };
  $('bmkBtn').onclick=function(){
@@ -184,7 +184,6 @@ function buildMushaf(){
  $('setBtn').onclick=function(){location.hash='#settings'};
  $('modeBtn').onclick=function(){sMode=!sMode;store.set('pmode',sMode?'s':'m');go(page)};
  $('sheetClose').onclick=closeSheet;
- $('speakBtn').onclick=speakTafsir;
  document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){
   var wasOpen=b.classList.contains('active');
   document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',!wasOpen&&x===b)});
@@ -350,7 +349,7 @@ function go(p){
   };
   box.appendChild(sp);box.appendChild(document.createTextNode(' '));
  });
- if(sel&&!box.querySelector('[data-k="'+sel+'"]')){sel=null;$('sheet').hidden=true;stopSpeak()}
+ if(sel&&!box.querySelector('[data-k="'+sel+'"]')){sel=null;$('sheet').hidden=true}
  markSel();
  window.scrollTo({top:0});
 }
@@ -361,7 +360,7 @@ function rosette(n){
 }
 function closeSheet(){
  sel=null;$('sheet').hidden=true;$('v-mushaf').style.paddingBottom='';$('hint').hidden=false;
- stopSpeak();stopTafsirAudio();markSel();history.replaceState(null,'','#mushaf?p='+page);
+ stopTafsirAudio();markSel();history.replaceState(null,'','#mushaf?p='+page);
 }
 function markSel(){document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('sel',e.dataset.k===sel)})}
 function select(k){
@@ -370,7 +369,7 @@ function select(k){
  $('sel').textContent='سورة '+surahs[p[0]-1][1]+' · آية '+ar(p[1]);
  $('sheet').hidden=false;$('hint').hidden=true;$('v-mushaf').style.paddingBottom='55vh';
  if(!document.querySelector('.tab.active')){var t0=document.querySelector('.tab[data-t=written]');if(t0)t0.click()}
- stopSpeak();loadTafsir();showAudioTafsir();
+ loadTafsir();showAudioTafsir();
  if(!$('tab-words').hidden)loadWords();
 }
 function cleanHtml(h){
@@ -404,66 +403,29 @@ function loadWords(){
  ghHit=-1;
 }
 function showAudioTafsir(){
- var box=$('audioTafsir');box.innerHTML='';
+ var box=$('audioTafsir');stopTafsirAudio();box.innerHTML='';
  var p=sel.split(':'),s=+p[0],a=+p[1];
  loadTmap(function(){
   if(sel!==p[0]+':'+p[1])return;
-  box.innerHTML='';
+  stopTafsirAudio();box.innerHTML='';
   var st=tafClip(s,a);
   if(st===null){box.textContent='لا يوجد تفسير صوتي لهذه الآية.';return}
   var en=tafClipEnd(s,st);
   var t=document.createElement('p');
   t.textContent='مقطع: التفسير الميسر بصوت آية المولّد (قراءة آلية)، سورة '+surahs[s-1][1]+(st===1&&en===surahs[s-1][2]?' كاملة':' الآيات من '+ar(st)+' إلى '+ar(en));
   var au=document.createElement('audio');au.controls=true;au.className='big';au.preload='none';au.src=tafUrl(s,st);
-  au.onplay=function(){stop();stopSpeak()};
-  box.appendChild(t);box.appendChild(au);
+  au.onplay=function(){stop()};
+  var dl=document.createElement('a');dl.className='btn ghost';dl.href=tafUrl(s,st);
+  dl.setAttribute('download','tafsir-'+pad(s,3)+'-'+pad(st,3)+'.ogg');
+  dl.textContent='⬇ تحميل مقطع التفسير (tafsir-'+pad(s,3)+'-'+pad(st,3)+'.ogg)';
+  dl.onclick=function(){toast('بيتحمّل مقطع التفسير — هيتساب في التنزيلات/الملفات على جهازك',4000)};
+  box.appendChild(t);box.appendChild(au);box.appendChild(dl);
  });
 }
 function stopTafsirAudio(){document.querySelectorAll('#audioTafsir audio').forEach(function(a){a.pause()})}
 
-/* ---------- قراءة التفسير بصوت آلي (Web Speech) ---------- */
-var speaking=false;
-function arVoices(){var vs=window.speechSynthesis?speechSynthesis.getVoices():[];return vs.filter(function(v){return /^ar/i.test(v.lang)})}
-function pickVoice(){
- var vs=arVoices(),name=store.get('voice','');
- var v=vs.filter(function(x){return x.name===name})[0];
- return v||vs[0]||null;
-}
-function chunks(t){
- var out=[],parts=t.replace(/\s+/g,' ').split(/(?<=[\.،؛؟!:\n])\s+/),cur='';
- parts.forEach(function(p){
-  while(p.length>180){var i=p.lastIndexOf(' ',180);if(i<60)i=180;if(cur){out.push(cur);cur=''}out.push(p.slice(0,i));p=p.slice(i).trim()}
-  if((cur+' '+p).length>180){out.push(cur);cur=p}else cur=(cur?cur+' ':'')+p;
- });
- if(cur)out.push(cur);return out.filter(function(x){return x.trim()});
-}
-function stopSpeak(){speaking=false;if(window.speechSynthesis)speechSynthesis.cancel();var b=$('speakBtn');if(b)b.classList.remove('on')}
-function speakText(text,onend){
- if(!window.speechSynthesis){toast('المتصفح ده مش بيدعم القراءة الصوتية');return false}
- var v=pickVoice();
- if(!v){toast('مفيش صوت عربي متثبت على جهازك. ثبّت صوت عربي من إعدادات النظام (Text-to-speech) وجرب تاني.',9000);return false}
- stop();speechSynthesis.cancel();speaking=true;
- var parts=chunks(text),i=0;
- (function nextPart(){
-  if(!speaking||i>=parts.length){speaking=false;if(onend)onend();return}
-  var u=new SpeechSynthesisUtterance(parts[i++]);u.voice=v;u.lang=v.lang;u.rate=0.95;
-  u.onend=nextPart;u.onerror=function(){speaking=false;if(onend)onend()};
-  speechSynthesis.speak(u);
- })();
- return true;
-}
-function speakTafsir(){
- var b=$('speakBtn');
- if(speaking){stopSpeak();return}
- var t=$('tafsirText').textContent;
- if(!t||/^جاري التحميل|^تعذر/.test(t)){toast('استنى التفسير يظهر الأول');return}
- stopTafsirAudio();
- if(speakText(t,function(){b.classList.remove('on')}))b.classList.add('on');
-}
-App.speakText=speakText;App.stopSpeak=stopSpeak;App.arVoices=arVoices;
-
 /* ---------- التلاوة والتفسير الصوتي ---------- */
-function startQueue(list,i,cont){stopTafsirAudio();stopSpeak();playMode='recite';queue=list;qi=i;qCont=!!cont;playCurrent()}
+function startQueue(list,i,cont){stopTafsirAudio();playMode='recite';queue=list;qi=i;qCont=!!cont;playCurrent()}
 /* ---- تشغيل متصل بدون تقطيع: تحميل مسبق للمقطعين التاليين + تبديل قبل نهاية المقطع بلحظة ---- */
 var pre={},LEAD_SEC=0.1;
 function bindPlayer(el){
@@ -683,7 +645,7 @@ function pausePlay(){
  if(!player.paused){killTails();player.pause();savePos();var n=$('nowPlaying');n.textContent='متوقف مؤقتاً عند '+fmtTime(player.currentTime)+' (اضغط استمرار)'}
 }
 function resumeSaved(o,restart){
- stopTafsirAudio();stopSpeak();var t=restart?0:o.t;
+ stopTafsirAudio();var t=restart?0:o.t;
  if(o.m==='r'){
   if(o.rec&&o.rec!==store.get('reciter',RECITERS[0][0]))t=0;
   playMode='recite';queue=o.q;qi=o.i;qCont=o.c;reciteRepeat=o.rp;playCurrent(t);
@@ -723,18 +685,6 @@ function buildSettings(){
  f.oninput=function(){store.set('fs',f.value);af()};af();
  document.querySelectorAll('#themeSeg button').forEach(function(b){b.onclick=function(){applyTheme(b.dataset.th)}});
  $('themeBtn').onclick=function(){applyTheme(document.body.getAttribute('data-theme')==='dark'?'light':'dark')};
- // voices
- var vs=$('setVoice');
- function fillVoices(){
-  var list=arVoices();vs.innerHTML='';
-  if(!list.length){$('voiceInfo').textContent='مفيش صوت عربي على الجهاز ده. ثبّت صوت عربي من إعدادات النظام.';return}
-  list.forEach(function(v){var o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';vs.appendChild(o)});
-  var cur=pickVoice();if(cur)vs.value=cur.name;
-  $('voiceInfo').textContent='الصوت ده آلي ومش صوت شيخ. بيتغير حسب الأصوات المتاحة في جهازك.';
- }
- if(window.speechSynthesis){fillVoices();speechSynthesis.onvoiceschanged=fillVoices}else $('voiceInfo').textContent='المتصفح ده مش بيدعم القراءة الصوتية.';
- vs.onchange=function(){store.set('voice',vs.value)};
- $('voiceTest').onclick=function(){speakText('بسم الله الرحمن الرحيم')};
 }
 // install
 var dip=null;
@@ -749,7 +699,6 @@ buildSettings();
 $('setBack').onclick=function(e){e.preventDefault();restoreOrigin()};
 var doSave=function(){
  store.set('reciter',$('setReciter').value);store.set('tafsir',$('setTafsir').value);
- if($('setVoice').value)store.set('voice',$('setVoice').value);
  store.set('fs',$('setFont').value);store.set('theme',document.body.getAttribute('data-theme'));
  if($('setMethod').value)store.set('method',$('setMethod').value);
  toast('اتحفظت الإعدادات ✓',2500);restoreOrigin();

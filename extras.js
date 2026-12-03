@@ -263,7 +263,7 @@ function loadAzkar(id){
 
 /* ---------- قصص الأنبياء ---------- */
 // النصوص من كتب ابن كثير عبر ويكي مصدر، والتلاوات المسجلة للشيخ نبيل العوضي من archive.org
-var ST=null,curStory=null,stSpeaking=false,storyAudioEl=null;
+var ST=null,curStory=null,storyAudioEl=null;
 function pauseStoryAudio(){if(storyAudioEl)storyAudioEl.pause()}
 function loadStories(cb){
  if(ST)return cb();
@@ -300,7 +300,6 @@ function stBadges(s){
  var b=document.createElement('div');b.className='stbadges';
  if(s.audioLocal){var m0=document.createElement('span');m0.className='badge';m0.textContent='صوت آية المولّد (قراءة آلية)';b.appendChild(m0)}
  else if(s.audio){var m1=document.createElement('span');m1.className='badge';m1.textContent='تلاوة مسجلة بصوت الشيخ نبيل العوضي';b.appendChild(m1)}
- var m2=document.createElement('span');m2.className='badge';m2.textContent='قراءة آلية بصوت الجهاز';b.appendChild(m2);
  return b;
 }
 function renderStoriesList(){
@@ -314,15 +313,14 @@ function renderStoriesList(){
  });
 }
 function showStoriesList(){
- curStory=null;stSpeaking=false;stSpeakState();pauseStoryAudio();
+ curStory=null;pauseStoryAudio();
  $('storyPage').hidden=true;$('stList').hidden=false;$('stSrc').hidden=false;$('stAll').hidden=true;
  renderStoriesList();
 }
-function stSpeakState(){var b=$('storySpeak');if(b)b.classList.toggle('on',stSpeaking)}
 function openStory(id){
  var s=ST.filter(function(x){return x.id===id})[0];
  if(!s){showStoriesList();return}
- curStory=s;stSpeaking=false;stSpeakState();pauseStoryAudio();
+ curStory=s;pauseStoryAudio();
  $('stList').hidden=true;$('stSrc').hidden=true;$('storyPage').hidden=false;$('stAll').hidden=false;
  $('storyName').textContent=s.name;
  var ab=$('storyAudio');ab.innerHTML='';
@@ -338,6 +336,10 @@ function openStory(id){
    dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg',dl2)};
    ab.appendChild(dl2);
   }
+ }else{
+  var p0=document.createElement('p');p0.className='small';
+  p0.textContent='القصة دي للقراءة فقط، مفيش ليها صوت لسه.';
+  ab.appendChild(p0);
  }
  var t=$('storyText');t.innerHTML='';
  s.text.split('\n\n').forEach(function(par){
@@ -350,13 +352,6 @@ function openStory(id){
  });
  window.scrollTo(0,0);
 }
-$('storySpeak').onclick=function(){
- if(stSpeaking){A.stopSpeak();stSpeaking=false;stSpeakState();return}
- if(!curStory)return;
- pauseStoryAudio();
- var ok=A.speakText(curStory.text.replace(/^## /gm,''),function(){stSpeaking=false;stSpeakState()});
- if(ok){stSpeaking=true;stSpeakState()}
-};
 $('stAll').onclick=function(){location.hash='#stories'};
 
 /* مشغل صوت القصة بشريط تقديم وترجيع */
@@ -378,7 +373,7 @@ function buildStoryPlayer(src){
  var fwd=document.createElement('button');fwd.className='hbtn skip';fwd.textContent='١٠ ث ›';
  wrap.appendChild(back);wrap.appendChild(play);wrap.appendChild(seek);wrap.appendChild(tm);wrap.appendChild(fwd);
  var scrub=false;
- play.onclick=function(){if(a.paused){A.stopSpeak();stSpeaking=false;stSpeakState();a.play().catch(function(){})}else a.pause()};
+ play.onclick=function(){if(a.paused){a.play().catch(function(){})}else a.pause()};
  a.onplay=function(){play.innerHTML=SVG_ON;play.classList.add('on')};
  a.onpause=function(){play.innerHTML=SVG_OFF;play.classList.remove('on')};
  a.onended=function(){play.innerHTML=SVG_OFF;play.classList.remove('on')};
@@ -501,7 +496,7 @@ window.Extras={times:function(){return times},show:function(v,h){
  if(v==='qibla')openQibla();
  if(v==='tasbeeh')tsRender();
  if(v==='stories'){var ms=h.match(/stories\/([a-z]+)/);loadStories(function(){ms?openStory(ms[1]):showStoriesList()})}
- else{pauseStoryAudio();if(stSpeaking){A.stopSpeak();stSpeaking=false;stSpeakState()}}
+ else{pauseStoryAudio()}
  if(v==='notes'){var mn=h.match(/notes\/([a-z0-9]+)/);if(mn){ntLoad();var nn=NOTES.filter(function(x){return x.id===mn[1]})[0];nn?openNote(mn[1]):showNotesList()}else{if(curNote)ntCommit();showNotesList()}}
 }};
 // الصفحة الرئيسية: لو الموقع محفوظ نعرض الصلاة القادمة

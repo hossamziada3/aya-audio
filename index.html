@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -96,11 +96,8 @@
     <div id="tab-written" class="tabbody">
       <div class="trow">
         <select id="tafsirSel" aria-label="التفسير"></select>
-        <button id="speakBtn" class="speak" title="قراءة التفسير بصوت آلي" aria-label="قراءة التفسير بصوت آلي">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-        </button>
       </div>
-      <div class="robot" id="robotNote">القراءة بصوت آلي (قراءة نص التفسير المعروض فقط)، وليست صوت شيخ.</div>
+      <div class="robot" id="robotNote">التفسير المكتوب ده للقراءة فقط، مفيش ليه صوت. للاستماع افتح تبويب «التفسير الصوتي»: «التفسير الميسّر» بصوت آية المولّد، وبيشتغل من أول المقطع اللي بيغطي الآية المختارة.</div>
       <div id="tafsirText" class="tafsir"></div>
     </div>
     <div id="tab-words" class="tabbody" hidden>
@@ -188,13 +185,6 @@
     <div id="storyPage" hidden>
       <h3 id="storyName" class="story-title"></h3>
       <div id="storyAudio"></div>
-      <div class="trow strow">
-        <button id="storySpeak" class="speak" title="قراءة القصة بصوت آلي" aria-label="قراءة القصة بصوت آلي">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-        </button>
-        <span class="small">اقرأ القصة بصوت آلي من جهازك</span>
-      </div>
-      <div class="robot">القراءة الآلية بتقرا نص القصة المعروض بصوت الجهاز، ومش صوت شيخ. لو فيه تلاوة مسجلة فوق فهي بصوت الشيخ نبيل العوضي.</div>
       <div id="storyText" class="story"></div>
       <p class="src">نص القصة من كتب الإمام ابن كثير («قصص الأنبياء» و«البداية والنهاية») منقول كما هو من ويكي مصدر (ar.wikisource.org) من غير أي تغيير منّا.</p>
     </div>
@@ -230,7 +220,6 @@
   <main class="page">
     <div class="card"><label>القارئ (للمصحف)</label><select id="setReciter"></select></div>
     <div class="card"><label>التفسير الافتراضي</label><select id="setTafsir"></select></div>
-    <div class="card"><label>صوت قراءة التفسير الآلي</label><select id="setVoice"></select><div class="small" id="voiceInfo"></div><button id="voiceTest" class="btn ghost">جرّب الصوت</button></div>
     <div class="card"><label>المظهر</label><div class="seg" id="themeSeg"><button data-th="light">أبيض</button><button data-th="dark">داكن</button></div></div>
     <div class="card"><label>طريقة حساب المواقيت</label><select id="setMethod"></select></div>
     <div class="card"><label>حجم خط المصحف: <b id="fsVal"></b></label><input type="range" id="setFont" min="20" max="44" step="2"></div>
@@ -241,8 +230,8 @@
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=21"></script>
-<script src="extras.js?v=21"></script>
-<script src="salah.js?v=21"></script>
+<script src="app.js?v=22"></script>
+<script src="extras.js?v=22"></script>
+<script src="salah.js?v=22"></script>
 </body>
 </html>
