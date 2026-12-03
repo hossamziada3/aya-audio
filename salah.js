@@ -81,24 +81,25 @@ function labelPlace(){
 
 /* ---------- المواقيت ---------- */
 function fetchDay(d){
- var m=store.get('method',5),key='sl:'+(place.city?place.city+place.country:place.lat+','+place.lon)+':'+m+':'+ddmmyyyy(d);
+ var m=store.get('method',5),key='sl2:'+(place.city?place.city+place.country:place.lat+','+place.lon)+':'+m+':'+ddmmyyyy(d);
  var c=jget(key);if(c)return Promise.resolve(c);
  var url=place.city?'https://api.aladhan.com/v1/timingsByCity/'+ddmmyyyy(d)+'?city='+encodeURIComponent(place.city)+'&country='+encodeURIComponent(place.country)+'&method='+m
   :'https://api.aladhan.com/v1/timings/'+ddmmyyyy(d)+'?latitude='+place.lat+'&longitude='+place.lon+'&method='+m;
  return fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||!j.data||!j.data.timings)throw new Error(j&&j.data&&String(j.data)||'bad');return j})}).then(function(j){
-  var o={timings:j.data.timings,ts:+j.data.date.timestamp,tz:j.data.meta.timezone};store.set(key,JSON.stringify(o));return o});
+  var o={timings:j.data.timings,date:j.data.date.gregorian.date,tz:j.data.meta.timezone};store.set(key,JSON.stringify(o));return o});
 }
-function build(day){return KEYS.map(function(k){var hm=day.timings[k].split(' ')[0].split(':');return {k:k,t:day.ts*1000+(+hm[0]*60+ +hm[1])*60000,hm:hm[0]+':'+hm[1]}})}
 /* ts من Aladhan هو منتصف الليل UTC ليوم الطلب؛ نعوّض فرق المنطقة الزمنية للمكان */
-function fixTs(o,d){
- /* نحسب بداية اليوم في منطقة المكان عبر Intl */
- try{var parts=new Intl.DateTimeFormat('en-US',{timeZone:o.tz,hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date(o.ts*1000));
-  var g={};parts.forEach(function(p){g[p.type]=+p.value});var h=g.hour===24?0:g.hour;
-  var asUTC=Date.UTC(g.year,g.month-1,g.day,h,g.minute,g.second);var off=asUTC-o.ts*1000; /* إزاحة المنطقة بالمللي */
-  return o.ts*1000-off; /* منتصف ليل المكان بتوقيت UTC */
- }catch(e){return o.ts*1000}
+function tzOff(tz,ms){
+ var parts=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date(ms));
+ var g={};parts.forEach(function(p){g[p.type]=+p.value});var h=g.hour===24?0:g.hour;
+ return Date.UTC(g.year,g.month-1,g.day,h,g.minute,g.second)-Math.floor(ms/1000)*1000;
 }
-function buildFixed(o,d){var base=fixTs(o,d);return KEYS.map(function(k){var hm=o.timings[k].split(' ')[0].split(':');return {k:k,t:base+(+hm[0]*60+ +hm[1])*60000,hm:hm[0]+':'+hm[1]}})}
+/* منتصف ليل المكان (بتوقيت UTC) لليوم المطلوب، من تاريخ الطلب ومنطقة المكان */
+function fixTs(o){
+ var p=o.date.split('-'),g=Date.UTC(+p[2],+p[1]-1,+p[0]);
+ try{var off=tzOff(o.tz,g);off=tzOff(o.tz,g-off);return g-off}catch(e){return g}
+}
+function buildFixed(o,d){var base=fixTs(o);return KEYS.map(function(k){var hm=o.timings[k].split(' ')[0].split(':');return {k:k,t:base+(+hm[0]*60+ +hm[1])*60000,hm:hm[0]+':'+hm[1]}})}
 var tzName='';
 function loadTimes(){
  if(!place){return}
