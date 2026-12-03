@@ -36,7 +36,7 @@ function tafClipEnd(s,st){
 }
 function tafUrl(s,st){return TAF_AUDIO_BASE+pad(s,3)+'/'+pad(st,3)+'.ogg'}
 var TAF_FULL_URL='https://archive.org/download/quran-tafsir-muyassar-charon-ar/tafsir-all.zip'; /* لما صوت التفسير المولّد يترفع: حط لينك التحميل الكامل هنا */
-var Q,META,surahs,page=1,sel=null,queue=[],qi=-1,qCont=false,player=$('player'),cache={},mushafReady=false,wcache={};
+var GH={},ghHit=-1,RES_KEY='resume',Q,META,surahs,page=1,sel=null,queue=[],qi=-1,qCont=false,player=$('player'),cache={},mushafReady=false,wcache={};
 window.App={$:$,ar:ar,store:store,RECITERS:RECITERS,TAFSIRS:TAFSIRS,toast:toast,applyTheme:applyTheme};
 
 /* ---------- المظهر ---------- */
@@ -68,8 +68,8 @@ window.addEventListener('hashchange',route);
 function openMushaf(){
  if(mushafReady){return}
  mushafReady=true;
- Promise.all([fetch('data/quran.json').then(function(r){return r.json()}),fetch('data/meta.json').then(function(r){return r.json()})]).then(function(a){
-  Q=a[0];META=a[1];surahs=META.surahs;buildMushaf();
+ Promise.all([fetch('data/quran.json').then(function(r){return r.json()}),fetch('data/meta.json').then(function(r){return r.json()}),fetch('data/gharib.json').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
+  Q=a[0];META=a[1];GH=a[2]||{};surahs=META.surahs;buildMushaf();
   Q.forEach(function(pg,i){pg.forEach(function(v){kmap[v[0]]=i+1})});
   if(!store.get('bookmark','')&&store.get('page',''))store.set('bookmark',store.get('page','1'));
   var h=location.hash.match(/p=(\d+)/),ha=location.hash.match(/a=(\d+:\d+)/);
@@ -98,6 +98,7 @@ function rngDefaults(){
  $('rngInfo').textContent='المقطع من سورة '+surahs[s-1][1]+' (آياتها '+ar(n)+'). التفسير الصوتي: التفسير الميسر بصوت آية المولّد.';
 }
 function buildMushaf(){
+ bindPlayer(player);
  var ts=$('tafsirSel');TAFSIRS.forEach(function(r){var o=document.createElement('option');o.value=r[0];o.textContent=r[1];ts.appendChild(o)});
  ts.value=store.get('tafsir',16);
  ts.onchange=function(){store.set('tafsir',ts.value);stopSpeak();loadTafsir()};
@@ -145,15 +146,30 @@ function buildMushaf(){
  };
  $('bmkGo').onclick=function(){var b=+store.get('bookmark',0);if(b)go(b)};
  $('stopBtn').onclick=stop;
- $('sheetClose').onclick=function(){$('sheet').hidden=true;$('v-mushaf').style.paddingBottom='';stopSpeak();stopTafsirAudio()};
+ $('sheetClose').onclick=closeSheet;
  $('speakBtn').onclick=speakTafsir;
- player.onended=function(){onPlayerEnded()};
- player.onerror=function(){$('nowPlaying').textContent='تعذر تحميل الصوت، تأكد من الإنترنت'};
  document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){
-  document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x===b)});
-  ['written','words','audio'].forEach(function(t){$('tab-'+t).hidden=b.dataset.t!==t});
-  if(b.dataset.t==='words')loadWords();
+  var wasOpen=b.classList.contains('active');
+  document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',!wasOpen&&x===b)});
+  ['written','words','audio'].forEach(function(t){$('tab-'+t).hidden=wasOpen||b.dataset.t!==t});
+  if(!wasOpen&&b.dataset.t==='words')loadWords();
  }});
+ var tx0=0,ty0=0,tt0=0,tOK=false,mv=$('v-mushaf');
+ mv.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1||(e.target.closest&&e.target.closest('#sheet,#side,input,select,textarea,.bar,#rangePanel'))){tOK=false;return}
+  var t=e.touches[0];tx0=t.clientX;ty0=t.clientY;tt0=Date.now();tOK=true;
+ },{passive:true});
+ mv.addEventListener('touchend',function(e){
+  if(!tOK)return;tOK=false;
+  var t=e.changedTouches[0],dx=t.clientX-tx0,dy=t.clientY-ty0;
+  if(Date.now()-tt0>900||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.6)return;
+  var sl=window.getSelection?String(window.getSelection()):'';if(sl)return;
+  if(dx<0)go(page+1);else go(page-1);
+ },{passive:true});
+ $('pauseBtn').onclick=pausePlay;$('resumeBtn').onclick=resumePlay;$('restartBtn').onclick=restartPlay;
+ window.addEventListener('pagehide',savePos);
+ document.addEventListener('visibilitychange',function(){if(document.hidden)savePos()});
+ showSaved();
  document.addEventListener('keydown',function(e){if($('v-mushaf').hidden||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if(e.key==='ArrowLeft')go(page+1);if(e.key==='ArrowRight')go(page-1)});
 }
@@ -184,21 +200,49 @@ function go(p){
    if(s!==1&&s!==9){var b=document.createElement('span');b.className='bism';b.textContent='بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';box.appendChild(b)}
   }
   var sp=document.createElement('span');sp.className='ayah';sp.dataset.k=v[0];
-  sp.appendChild(document.createTextNode(v[1]+' '));
-  var n=document.createElement('span');n.className='num';n.textContent='﴿'+ar(a)+'﴾';sp.appendChild(n);
-  sp.onclick=function(){select(v[0])};
+  var ents=GH[v[0]]||[],mark=[];
+  ents.forEach(function(en,ei){if(en.r)for(var q=en.r[0];q<=en.r[1];q++)mark[q]=ei});
+  if(!ents.length)sp.appendChild(document.createTextNode(v[1]+' '));
+  else{
+   var ws=v[1].split(' '),i=0;
+   while(i<ws.length){
+    if(mark[i]===undefined){sp.appendChild(document.createTextNode(ws[i]+' '));i++;continue}
+    var g=document.createElement('span');g.className='gh';g.dataset.g=mark[i];var tx=[],mm=mark[i];
+    while(i<ws.length&&mark[i]===mm){tx.push(ws[i]);i++}
+    g.textContent=tx.join(' ');sp.appendChild(g);sp.appendChild(document.createTextNode(' '));
+   }
+  }
+  var n=document.createElement('span');n.className='num';n.innerHTML=rosette(a);sp.appendChild(n);
+  sp.onclick=function(e){
+   var h=e.target.closest&&e.target.closest('.gh'),wt=document.querySelector('.tab[data-t=words]');
+   if(sel===v[0]&&!$('sheet').hidden){
+    if(h&&!wt.classList.contains('active')){ghHit=+h.dataset.g;wt.click();return}
+    closeSheet();return;
+   }
+   ghHit=h?+h.dataset.g:-1;select(v[0]);if(h)wt.click();
+  };
   box.appendChild(sp);box.appendChild(document.createTextNode(' '));
  });
  if(sel&&!box.querySelector('[data-k="'+sel+'"]')){sel=null;$('sheet').hidden=true;stopSpeak()}
  markSel();
  window.scrollTo({top:0});
 }
+function rosette(n){
+ var t=ar(n),fs=t.length>=3?12.5:t.length===2?15.5:18,c='';
+ for(var i=0;i<12;i++){var a=i*Math.PI/6;c+='<circle cx="'+(20+14.3*Math.sin(a)).toFixed(2)+'" cy="'+(20-14.3*Math.cos(a)).toFixed(2)+'" r="5.3"/>'}
+ return '<svg class="rose" viewBox="0 0 40 40" aria-hidden="true"><g class="pt">'+c+'</g><circle class="in" cx="20" cy="20" r="13.2"/><text x="20" y="20.8" font-size="'+fs+'" text-anchor="middle" dominant-baseline="central">'+t+'</text></svg>';
+}
+function closeSheet(){
+ sel=null;$('sheet').hidden=true;$('v-mushaf').style.paddingBottom='';$('hint').hidden=false;
+ stopSpeak();stopTafsirAudio();markSel();history.replaceState(null,'','#mushaf?p='+page);
+}
 function markSel(){document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('sel',e.dataset.k===sel)})}
 function select(k){
- sel=k;markSel();history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
+ sel=k;markSel();$('side').classList.remove('open');history.replaceState(null,'','#mushaf?p='+page+'&a='+k);
  var p=k.split(':');
  $('sel').textContent='سورة '+surahs[p[0]-1][1]+' · آية '+ar(p[1]);
  $('sheet').hidden=false;$('hint').hidden=true;$('v-mushaf').style.paddingBottom='55vh';
+ if(!document.querySelector('.tab.active')){var t0=document.querySelector('.tab[data-t=written]');if(t0)t0.click()}
  stopSpeak();loadTafsir();showAudioTafsir();
  if(!$('tab-words').hidden)loadWords();
 }
@@ -219,22 +263,18 @@ function loadTafsir(){
   cache[ck]=t||'لا يوجد تفسير لهذه الآية في هذا الكتاب.';done(cache[ck]);
  }).catch(function(){done('تعذر تحميل التفسير. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.')});
 }
-/* معاني الكلمات: quran.com word-by-word */
+/* معاني الكلمات: الميسر في غريب القرآن الكريم (مجمع الملك فهد) */
 function loadWords(){
- if(!sel)return;var k=sel,box=$('wordsBox');
- box.textContent='جاري التحميل...';
- var show=function(ws){if(sel!==k)return;box.innerHTML='';
-  ws.forEach(function(w){var d=document.createElement('div');d.className='w';
-   d.innerHTML='<div class="a"></div><div class="m"></div><div class="tr"></div>';
-   d.children[0].textContent=w.a;d.children[1].textContent=w.m;d.children[2].textContent=w.t;
-   if(w.au)d.onclick=function(){var x=new Audio('https://audio.qurancdn.com/'+w.au);x.play().catch(function(){})};
-   box.appendChild(d)})};
- if(wcache[k])return show(wcache[k]);
- fetch('https://api.quran.com/api/v4/verses/by_key/'+k+'?language=en&words=true&word_fields=text_uthmani&word_translation_language=en').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-  var ws=d.verse.words.filter(function(w){return w.char_type_name==='word'}).map(function(w){
-   return {a:w.text_uthmani,m:(w.translation&&w.translation.text||'').trim(),t:(w.transliteration&&w.transliteration.text||'').trim(),au:w.audio_url}});
-  wcache[k]=ws;show(ws);
- }).catch(function(){if(sel===k)box.textContent='تعذر تحميل معاني الكلمات. تأكد من الإنترنت.'});
+ if(!sel)return;var box=$('wordsBox');box.className='glist';box.innerHTML='';
+ var list=GH[sel]||[];
+ if(!list.length){var e=document.createElement('p');e.className='note';e.textContent='لا توجد في هذه الآية كلمات غريبة مشروحة في هذا المصدر.';box.appendChild(e);return}
+ list.forEach(function(en,i){
+  var d=document.createElement('div');d.className='gi'+(i===ghHit?' hit':'');
+  var p=document.createElement('div');p.className='gp';p.textContent=en.p;
+  var m=document.createElement('div');m.className='gm';m.textContent=en.m;
+  d.appendChild(p);d.appendChild(m);box.appendChild(d);
+ });
+ ghHit=-1;
 }
 function showAudioTafsir(){
  var box=$('audioTafsir');box.innerHTML='';
@@ -297,20 +337,71 @@ App.speakText=speakText;App.stopSpeak=stopSpeak;App.arVoices=arVoices;
 
 /* ---------- التلاوة والتفسير الصوتي ---------- */
 function startQueue(list,i,cont){stopTafsirAudio();stopSpeak();playMode='recite';queue=list;qi=i;qCont=!!cont;playCurrent()}
-function playCurrent(){
+/* ---- تشغيل متصل بدون تقطيع: تحميل مسبق للمقطعين التاليين + تبديل قبل نهاية المقطع بلحظة ---- */
+var pre={},LEAD_SEC=0.06;
+function bindPlayer(el){
+ if(el._b)return el;el._b=1;
+ el.addEventListener('ended',function(){if(el===player&&!el._adv){el._adv=1;onPlayerEnded()}});
+ el.addEventListener('error',function(){if(el===player){var n=$('nowPlaying');if(n)n.textContent='تعذر تحميل الصوت، تأكد من الإنترنت'}});
+ el.addEventListener('timeupdate',function(){if(el!==player)return;var n=Date.now();if(n-(savePos.t||0)>1500){savePos.t=n;savePos()}});
+ return el;
+}
+function getAudio(url){
+ var a=pre[url];
+ if(a){delete pre[url];return a}
+ a=bindPlayer(new Audio());a.preload='auto';a.src=url;return a;
+}
+function ayahUrl(k){var p=k.split(':');return 'https://everyayah.com/data/'+store.get('reciter',RECITERS[0][0])+'/'+pad(p[0],3)+pad(p[1],3)+'.mp3'}
+function upcoming(){
+ var arr=[],j,idx;
+ if(playMode==='recite'&&queue.length){
+  for(j=1;j<=2;j++){idx=qi+j;
+   if(idx<queue.length)arr.push(ayahUrl(queue[idx]));
+   else if(!qCont&&reciteRepeat)arr.push(ayahUrl(queue[idx%queue.length]));
+   else if(qCont&&idx===queue.length&&page<604&&Q[page])arr.push(ayahUrl(Q[page][0][0]));
+  }
+ }else if(playMode==='tafsir'&&tList.length){
+  for(j=1;j<=2;j++){idx=ti+j;
+   if(idx<tList.length)arr.push(tList[idx]);else if(tRepeat)arr.push(tList[idx%tList.length]);
+  }
+ }
+ return arr;
+}
+function preloadNext(){
+ var want=upcoming(),k;
+ for(k in pre){if(want.indexOf(k)<0){try{pre[k].removeAttribute('src');pre[k].load()}catch(e){}delete pre[k]}}
+ want.forEach(function(u){if(!pre[u]){var a=bindPlayer(new Audio());a.preload='auto';a.src=u;try{a.load()}catch(e){}pre[u]=a}});
+}
+function switchTo(url){
+ var old=player,nu=getAudio(url);
+ nu._adv=0;
+ if(old!==nu){
+  player=nu;
+  if(old&&!old.paused){old.pause()}
+  if(old&&old.id!=='player'){try{old.removeAttribute('src');old.load()}catch(e){}}
+ }
+ return nu;
+}
+setInterval(function(){
+ if(!playMode||player.paused||player._adv||!player.duration||!isFinite(player.duration))return;
+ if(player.duration-player.currentTime<LEAD_SEC){player._adv=1;onPlayerEnded()}
+},25);
+window.AyaDbg={gaps:[],log:function(){return this.gaps}};
+function playAt(t){if(t>0){var el=player;if(el.readyState>=1){try{el.currentTime=t}catch(e){}}else{var h=function(){el.removeEventListener('loadedmetadata',h);try{el.currentTime=t}catch(e){}};el.addEventListener('loadedmetadata',h)}}}
+function playCurrent(t0){
  var k=queue[qi];if(!k){stop();return}
  var p=k.split(':');
  var pg=kmap[k];if(pg&&pg!==page)go(pg);
- player.src='https://everyayah.com/data/'+store.get('reciter',RECITERS[0][0])+'/'+pad(p[0],3)+pad(p[1],3)+'.mp3';
- player.play().catch(function(){});
+ switchTo(ayahUrl(k));
+ playAt(t0);player.play().catch(function(){});preloadNext();
  document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('playing',e.dataset.k===k)});
  $('nowPlaying').textContent='يُتلى الآن: سورة '+surahs[p[0]-1][1]+' آية '+ar(p[1])+(reciteRepeat?' · تكرار':'');
  var el=document.querySelector('.ayah.playing');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'});
 }
-function tafsirPlay(){
+function tafsirPlay(t0){
  var u=tList[ti];if(!u){stop();return}
  playMode='tafsir';
- player.src=u;player.play().catch(function(){});
+ switchTo(u);playAt(t0);player.play().catch(function(){});preloadNext();
  var seg=tSegs[ti];
  document.querySelectorAll('.ayah.playing').forEach(function(e){e.classList.remove('playing')});
  $('nowPlaying').textContent='التفسير الصوتي (الميسر - صوت آية المولّد): سورة '+surahs[seg[0]-1][1]+' الآيات '+ar(seg[1])+'–'+ar(seg[2])+(tRepeat?' · تكرار':'');
@@ -319,7 +410,7 @@ function tafsirPlay(){
 function onPlayerEnded(){
  if(playMode==='tafsir'){
   ti++;
-  if(ti>=tList.length){if(tRepeat){ti=0;tafsirPlay();return}stop();return}
+  if(ti>=tList.length){if(tRepeat){ti=0;tafsirPlay();return}endAll();return}
   tafsirPlay();return;
  }
  next();
@@ -329,12 +420,53 @@ function next(){
  if(qi>=queue.length){
   if(!qCont&&reciteRepeat&&queue.length){qi=0;playCurrent();return}
   if(qCont&&queue.length>1&&page<604){go(page+1);queue=pageVerses();qi=0;playCurrent();return}
-  stop();return;
+  endAll();return;
  }
  playCurrent();
 }
+function endAll(){stop();store.set(RES_KEY,'')}
+function savePos(){
+ if(!playMode||!player.src)return;var o;
+ if(playMode==='recite'&&queue.length)o={m:'r',q:queue,i:qi,c:qCont,t:player.currentTime,rp:reciteRepeat,rec:store.get('reciter',RECITERS[0][0])};
+ else if(playMode==='tafsir'&&tList.length)o={m:'t',l:tList,s:tSegs,i:ti,t:player.currentTime,rp:tRepeat};
+ else return;
+ store.set(RES_KEY,JSON.stringify(o));
+}
+function loadSaved(){try{var o=JSON.parse(store.get(RES_KEY,''));return o&&o.m?o:null}catch(e){return null}}
+function fmtTime(t){t=Math.floor(t||0);return ar(Math.floor(t/60))+':'+ar(pad(t%60,2))}
+function showSaved(){
+ var o=loadSaved(),n=$('nowPlaying');if(!o||!n||playMode)return;
+ var k=o.m==='r'?o.q[o.i]:(o.s[o.i][0]+':'+o.s[o.i][1]);if(!k)return;var p=k.split(':');
+ n.textContent='آخر موضع محفوظ: سورة '+surahs[p[0]-1][1]+' آية '+ar(p[1])+' · '+fmtTime(o.t)+' (اضغط استمرار)';
+}
+function pausePlay(){
+ if(!playMode||!player.src){toast('مفيش تشغيل شغّال دلوقتي');return}
+ if(!player.paused){player.pause();savePos();var n=$('nowPlaying');n.textContent='متوقف مؤقتاً عند '+fmtTime(player.currentTime)+' (اضغط استمرار)'}
+}
+function resumeSaved(o,restart){
+ stopTafsirAudio();stopSpeak();var t=restart?0:o.t;
+ if(o.m==='r'){
+  if(o.rec&&o.rec!==store.get('reciter',RECITERS[0][0]))t=0;
+  playMode='recite';queue=o.q;qi=o.i;qCont=o.c;reciteRepeat=o.rp;playCurrent(t);
+ }else{
+  playMode='tafsir';tList=o.l;tSegs=o.s;ti=o.i;tRepeat=o.rp;tafsirPlay(t);
+ }
+}
+function resumePlay(){
+ if(playMode&&player.src){if(player.paused)player.play().catch(function(){});return}
+ var o=loadSaved();
+ if(!o){toast('مفيش موضع محفوظ. شغّل آية أو صفحة الأول');return}
+ resumeSaved(o,false);
+}
+function restartPlay(){
+ if(playMode&&player.src){player.currentTime=0;player.play().catch(function(){});return}
+ var o=loadSaved();
+ if(o){resumeSaved(o,true);return}
+ if(!Q)return;startQueue(pageVerses(),indexOfSel(),true);
+}
 function stop(){
- player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;
+ savePos();
+ player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;preloadNext();
  document.querySelectorAll('.ayah.playing').forEach(function(e){e.classList.remove('playing')});
  var n=$('nowPlaying');if(n)n.textContent='';
 }

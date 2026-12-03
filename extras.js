@@ -230,14 +230,31 @@ function loadStories(cb){
  fetch('data/stories.json').then(function(r){return r.json()}).then(function(j){ST=j;cb()}).catch(function(){$('stList').textContent='تعذر تحميل القصص. تأكد من الإنترنت في أول مرة.'});
 }
 var DL_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>';
-function downloadFile(url,fname){
- A.toast('بيتحمّل صوت القصة... الملف كبير شوية، استنى لما يخلص');
- fetch(url).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){
-  var u=URL.createObjectURL(bl);
-  var a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();
+function downloadFile(url,fname,btn){
+ if(btn&&btn.disabled)return;
+ var host=btn?btn.parentNode:null,old=host&&host.querySelector('.dlprog');if(old)old.remove();
+ var box=document.createElement('span');box.className='dlprog';
+ box.innerHTML='<span class="dlbar"><i></i></span><b>٠٪</b>';
+ box.onclick=function(e){e.stopPropagation()};
+ var bar=box.querySelector('i'),lab=box.querySelector('b');
+ if(btn){btn.disabled=true;btn.after(box)}
+ function done(){if(btn)btn.disabled=false}
+ function fail(){done();lab.textContent='فشل';A.toast('التحميل ما نجحش. تأكد من النت وحاول تاني')}
+ A.toast('بيتحمّل صوت القصة... تابع النسبة جنب الزرار');
+ var x=new XMLHttpRequest();x.open('GET',url);x.responseType='blob';
+ x.onprogress=function(e){
+  if(e.lengthComputable&&e.total){var p=Math.min(100,Math.floor(e.loaded/e.total*100));bar.style.width=p+'%';lab.textContent=ar(p)+'٪';box.classList.remove('ind')}
+  else{box.classList.add('ind');lab.textContent=ar((e.loaded/1048576).toFixed(1))+' م.ب'}
+ };
+ x.onerror=fail;x.ontimeout=fail;
+ x.onload=function(){
+  if(x.status!==200&&x.status!==0)return fail();
+  bar.style.width='100%';box.classList.remove('ind');lab.textContent=ar(100)+'٪ ✓';done();
+  var u=URL.createObjectURL(x.response),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(u);a.remove()},4000);
   A.toast('خلص التحميل ✓');
- }).catch(function(){A.toast('التحميل ما نجحش. تأكد من النت وحاول تاني')});
+ };
+ x.send();
 }
 function stBadges(s){
  var b=document.createElement('div');b.className='stbadges';
@@ -255,7 +272,7 @@ function renderStoriesList(){
   if(s.audioLocal){
    var dl=document.createElement('button');dl.className='stdl';
    dl.title='تحميل صوت القصة';dl.setAttribute('aria-label','تحميل صوت القصة');dl.innerHTML=DL_SVG;
-   dl.onclick=function(e){e.stopPropagation();downloadFile(s.audioLocal,s.id+'.ogg')};
+   dl.onclick=function(e){e.stopPropagation();downloadFile(s.audioLocal,s.id+'.ogg',dl)};
    d.appendChild(dl);
   }
   d.onclick=function(){location.hash='#stories/'+s.id};
@@ -284,7 +301,7 @@ function openStory(id){
   if(s.audioLocal){
    var dl2=document.createElement('button');dl2.className='btn ghost storydl';
    dl2.textContent='تحميل صوت القصة';
-   dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg')};
+   dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg',dl2)};
    ab.appendChild(dl2);
   }
  }

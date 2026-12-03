@@ -153,3 +153,23 @@ audio.big{width:100%;margin:8px 0}
 .stdl{position:absolute;top:10px;left:10px;width:38px;height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent)}
 .storydl{display:inline-block;text-decoration:none;margin-top:6px}
 .dlall{display:block;text-align:center;text-decoration:none;margin-bottom:10px}
+
+/* v7 */
+.num{display:inline-block;width:1.05em;height:1.05em;margin:0 .12em;vertical-align:-.22em;line-height:1}
+.num .rose{width:100%;height:100%;display:block;overflow:visible}
+.num .pt circle{fill:var(--gold)}.num .in{fill:var(--mushaf);stroke:var(--gold);stroke-width:1.2}
+.num text{fill:var(--accent);font-family:'Noto Kufi Arabic','Amiri Quran',sans-serif;font-weight:700}
+.ayah.sel .num .in{fill:var(--hl)}.ayah.playing .num .in{fill:var(--play)}
+.gh{color:#d0261b;font-weight:600}body[data-theme=dark] .gh{color:#ff6b5e}
+#mushaf{touch-action:pan-y}
+.glist{display:flex;flex-direction:column;gap:8px;direction:rtl}
+.gi{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.gi.hit{border-color:#d0261b;box-shadow:0 0 0 2px #d0261b33}
+.gp{font-family:'Amiri Quran',serif;font-size:22px;color:#d0261b;line-height:1.8}body[data-theme=dark] .gp{color:#ff6b5e}
+.gm{font-size:15px;line-height:1.9;color:var(--text)}
+.dlprog{display:inline-flex;align-items:center;gap:8px;margin:6px 8px;vertical-align:middle;font-size:13px;color:var(--accent);direction:rtl}
+.dlprog b{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+.dlbar{display:inline-block;width:110px;height:8px;border-radius:5px;background:var(--line);overflow:hidden}
+.dlbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.dlprog.ind .dlbar i{width:40%!important;animation:ind 1s linear infinite}@keyframes ind{0%{margin-right:-40%}100%{margin-right:100%}}
+.stcard .dlprog{position:absolute;left:56px;top:14px;margin:0}
+.stdl:disabled,.storydl:disabled{opacity:.6}
