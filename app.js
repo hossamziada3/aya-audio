@@ -220,7 +220,7 @@ function buildMushaf(){
  },{passive:true});
  $('restartBtn').onclick=restartPlay;
  $('playMain').onclick=function(){
-  if(playMode&&!player.paused){pausePlay();return}
+  if(playMode&&!player.paused&&!startK){pausePlay();return}
   var cur=curKey();
   if(cur&&kmap[cur]===page&&!startK){resumePlay();return}
   startHere();
@@ -240,7 +240,7 @@ function renderSurahs(f){
   if(f&&(s[1].indexOf(f)<0&&String(s[0])!==f))return;
   var li=document.createElement('li');li.dataset.id=s[0];
   li.innerHTML='<span>'+ar(s[0])+'. '+s[1]+'</span><small>'+ar(s[2])+' آية</small>';
-  li.onclick=function(){var k1=s[0]+':1';sel=null;goS(s[0],kmap[k1]||s[3]);startK=k1;$('side').classList.remove('open')};
+  li.onclick=function(){var k1=s[0]+':1';sel=null;goS(s[0],kmap[k1]||s[3]);startK=k1;updMain();$('side').classList.remove('open')};
   ul.appendChild(li);
  });
 }
@@ -641,7 +641,7 @@ function startHere(){
 }
 function updMain(){
  var b=$('playMain');if(!b)return;
- if(playMode&&player&&!player.paused)b.textContent='⏸ توقف';
+ if(playMode&&player&&!player.paused&&!startK)b.textContent='⏸ توقف';
  else if(playMode||(curKey()&&kmap[curKey()]===page&&!startK))b.textContent='▶ استمرار';
  else b.textContent='▶ تشغيل';
 }
