@@ -173,3 +173,12 @@ audio.big{width:100%;margin:8px 0}
 .dlprog.ind .dlbar i{width:40%!important;animation:ind 1s linear infinite}@keyframes ind{0%{margin-right:-40%}100%{margin-right:100%}}
 .stcard .dlprog{position:absolute;left:56px;top:14px;margin:0}
 .stdl:disabled,.storydl:disabled{opacity:.6}
+/* salah: شريط الصلاة القادمة + مواقيت + صوت الأذكار */
+#slBar{position:fixed;top:0;left:0;right:0;z-index:60;height:34px;display:flex;align-items:center;justify-content:center;background:var(--btn);color:var(--btntext);font-size:14px;font-weight:700;text-decoration:none;padding-top:env(safe-area-inset-top);box-sizing:content-box;box-shadow:0 2px 8px #0003;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+body:not([data-theme=dark]) #slBar{background:linear-gradient(90deg,#0f5a43,#0b4533)}
+body.hasbar{padding-top:calc(34px + env(safe-area-inset-top))}
+body.hasbar .top{top:calc(34px + env(safe-area-inset-top))}
+body.hasbar aside{top:calc(90px + env(safe-area-inset-top))!important;height:calc(100vh - 90px - env(safe-area-inset-top))!important}
+.meta.slerr{color:#c0392b;font-weight:700}
+.azplay{display:block;margin:10px 0 0;background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:20px;padding:6px 16px;font-size:14px;cursor:pointer}
+.azplay.on{background:var(--btn);color:var(--btntext)}

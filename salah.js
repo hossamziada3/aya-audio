@@ -1,0 +1,232 @@
+/* مواقيت الصلاة (الموقع + المدينة) + شريط الصلاة القادمة + التنبيه + صوت الأذكار */
+(function(){
+'use strict';
+var A=window.App,$=A.$,ar=A.ar,store=A.store,toast=A.toast;
+if(!A||!$('v-prayer'))return;
+var NAMES={Fajr:'الفجر',Sunrise:'الشروق',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+var KEYS=['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'];
+function pad2(n){return (n<10?'0':'')+n}
+function ddmmyyyy(d){return pad2(d.getDate())+'-'+pad2(d.getMonth()+1)+'-'+d.getFullYear()}
+function fmt(hm){var h=+hm.split(':')[0],m=hm.split(':')[1],s=h>=12?'م':'ص';h=h%12||12;return ar(h)+':'+ar(m)+' '+s}
+function hms(ms){var s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);s=s%60;return pad2(h)+':'+pad2(m)+':'+pad2(s)}
+function jget(k){try{return JSON.parse(store.get(k,''))}catch(e){return null}}
+store.set('notif','0'); /* نوقف التنبيه القديم؛ التنبيه الجديد هنا */
+
+var place=jget('sl_place'); /* {lat,lon,label} أو {city,country,label} */
+var times=[],status='idle';
+
+/* ---------- واجهة ---------- */
+var page=$('v-prayer').querySelector('main.page');
+['nextCard','prayerMeta','prayerList','cityBox'].forEach(function(id){var e=$(id);if(e)e.hidden=true});
+var oldNotif=$('notifToggle')&&$('notifToggle').closest('.card');if(oldNotif)oldNotif.hidden=true;
+var oldBtn=$('locBtn');if(oldBtn)oldBtn.hidden=true;
+var box=document.createElement('div');box.id='slBox';
+box.innerHTML=
+'<div class="card big"><div class="small">الصلاة القادمة</div><div class="nm" id="slName">—</div><div class="count" id="slCount">--:--:--</div></div>'+
+'<div class="meta" id="slMeta" role="status"></div>'+
+'<div id="slList" class="plist"></div>'+
+'<div class="card" id="slLoc"><b>الموقع</b>'+
+' <p class="small">اضغط الزر وسيطلب المتصفح إذن معرفة موقعك لحساب المواقيت بدقة. الموقع يبقى على جهازك ولا يُحفظ عندنا.</p>'+
+' <button id="slGeo" class="btn">📍 استخدم موقعي</button>'+
+' <p class="small" style="margin-top:12px">أو اختر مدينتك يدويًا:</p>'+
+' <div class="frm"><input id="slCity" list="slCities" placeholder="المدينة (مثال: Tanta)" autocomplete="off"><input id="slCountry" list="slCountries" placeholder="الدولة (مثال: Egypt)" autocomplete="off"><button id="slGo" class="btn">عرض</button></div>'+
+' <datalist id="slCountries"><option>Egypt</option><option>Saudi Arabia</option><option>United Arab Emirates</option><option>Kuwait</option><option>Qatar</option><option>Bahrain</option><option>Oman</option><option>Jordan</option><option>Palestine</option><option>Lebanon</option><option>Syria</option><option>Iraq</option><option>Yemen</option><option>Sudan</option><option>Libya</option><option>Tunisia</option><option>Algeria</option><option>Morocco</option><option>Turkey</option><option>United Kingdom</option><option>United States</option><option>Germany</option><option>France</option><option>Pakistan</option><option>Indonesia</option><option>Malaysia</option></datalist>'+
+' <datalist id="slCities"><option>Cairo</option><option>Alexandria</option><option>Tanta</option><option>El-Mahalla El-Kubra</option><option>Mansoura</option><option>Giza</option><option>Riyadh</option><option>Makkah</option><option>Madinah</option><option>Jeddah</option><option>Dubai</option><option>Amman</option><option>Istanbul</option></datalist>'+
+'</div>'+
+'<div class="card"><b>التنبيه قبل الأذان</b>'+
+' <label class="sw" style="margin-top:8px"><input type="checkbox" id="slNotif"> <span>فعّل التنبيه قبل كل صلاة</span></label>'+
+' <label class="small" style="display:block;margin-top:10px">قبل الأذان بـ <select id="slLead"></select></label>'+
+' <div class="small" id="slNState"></div>'+
+' <button id="slTest" class="btn ghost">جرّب التنبيه الآن</button>'+
+' <p class="note">يعمل والموقع مفتوح (حتى في تبويب خلفي) بعد السماح بالإشعارات. لو الإشعارات غير مسموحة سيظهر تنبيه داخل الصفحة مع صوت واهتزاز. للتنبيه والموقع مقفول ثبّته على الشاشة الرئيسية، ولا يضمنه أي موقع ويب بنسبة ١٠٠٪ مثل تطبيقات الموبايل.</p>'+
+'</div>'+
+'<p class="src">المصدر: Aladhan API (aladhan.com). طريقة الحساب من الإعدادات.</p>';
+page.insertBefore(box,page.firstChild);
+var lead=$('slLead');[5,10,15,20,30,45,60].forEach(function(m){var o=document.createElement('option');o.value=m;o.textContent=ar(m)+' دقيقة';lead.appendChild(o)});
+lead.value=store.get('sl_lead','15');
+lead.onchange=function(){store.set('sl_lead',lead.value)};
+
+/* شريط ثابت */
+var bar=document.createElement('a');bar.id='slBar';bar.href='#prayer';
+bar.innerHTML='<span id="slBarT">جاري تحديد الصلاة القادمة…</span>';
+document.body.insertBefore(bar,document.body.firstChild);document.body.classList.add('hasbar');
+
+/* ---------- الموقع ---------- */
+function setMeta(t,err){var m=$('slMeta');m.textContent=t;m.className='meta'+(err?' slerr':'')}
+$('slGeo').onclick=function(){
+ if(!window.isSecureContext||!navigator.geolocation){setMeta('المتصفح لا يدعم تحديد الموقع هنا. اختر مدينتك من الأسفل.',1);return}
+ setMeta('بنحدد موقعك… اسمح للمتصفح بذلك عند ظهور الطلب.');
+ navigator.geolocation.getCurrentPosition(function(p){
+  place={lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),label:''};
+  store.set('loc',JSON.stringify({lat:place.lat,lon:place.lon,t:Date.now()}));
+  savePlace();loadTimes();labelPlace();
+ },function(e){
+  var msg=e&&e.code===1?'تم رفض إذن الموقع. اسمح به من إعدادات المتصفح (أيقونة القفل بجانب العنوان) أو اختر مدينتك يدويًا من الأسفل.':
+   e&&e.code===3?'انتهت مهلة تحديد الموقع. جرّب مرة أخرى أو اختر مدينتك يدويًا.':'تعذر تحديد موقعك. اختر مدينتك يدويًا من الأسفل.';
+  setMeta(msg,1);$('slCity').focus&&0;
+ },{enableHighAccuracy:false,timeout:20000,maximumAge:600000});
+};
+$('slGo').onclick=function(){
+ var c=$('slCity').value.trim(),k=$('slCountry').value.trim();
+ if(!c||!k){setMeta('اكتب المدينة والدولة (بالإنجليزية يفضّل).',1);return}
+ place={city:c,country:k,label:c+'، '+k};savePlace();loadTimes();
+};
+function savePlace(){store.set('sl_place',JSON.stringify(place))}
+function labelPlace(){
+ if(!place||!place.lat)return;
+ fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=ar&latitude='+place.lat+'&longitude='+place.lon).then(function(r){return r.json()}).then(function(j){
+  var l=[j.city||j.locality,j.countryName].filter(Boolean).join('، ');if(l){place.label=l;savePlace();metaOK()}
+ }).catch(function(){});
+}
+
+/* ---------- المواقيت ---------- */
+function fetchDay(d){
+ var m=store.get('method',5),key='sl:'+(place.city?place.city+place.country:place.lat+','+place.lon)+':'+m+':'+ddmmyyyy(d);
+ var c=jget(key);if(c)return Promise.resolve(c);
+ var url=place.city?'https://api.aladhan.com/v1/timingsByCity/'+ddmmyyyy(d)+'?city='+encodeURIComponent(place.city)+'&country='+encodeURIComponent(place.country)+'&method='+m
+  :'https://api.aladhan.com/v1/timings/'+ddmmyyyy(d)+'?latitude='+place.lat+'&longitude='+place.lon+'&method='+m;
+ return fetch(url).then(function(r){return r.json().then(function(j){if(!r.ok||!j.data||!j.data.timings)throw new Error(j&&j.data&&String(j.data)||'bad');return j})}).then(function(j){
+  var o={timings:j.data.timings,ts:+j.data.date.timestamp,tz:j.data.meta.timezone};store.set(key,JSON.stringify(o));return o});
+}
+function build(day){return KEYS.map(function(k){var hm=day.timings[k].split(' ')[0].split(':');return {k:k,t:day.ts*1000+(+hm[0]*60+ +hm[1])*60000,hm:hm[0]+':'+hm[1]}})}
+/* ts من Aladhan هو منتصف الليل UTC ليوم الطلب؛ نعوّض فرق المنطقة الزمنية للمكان */
+function fixTs(o,d){
+ /* نحسب بداية اليوم في منطقة المكان عبر Intl */
+ try{var parts=new Intl.DateTimeFormat('en-US',{timeZone:o.tz,hour12:false,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(new Date(o.ts*1000));
+  var g={};parts.forEach(function(p){g[p.type]=+p.value});var h=g.hour===24?0:g.hour;
+  var asUTC=Date.UTC(g.year,g.month-1,g.day,h,g.minute,g.second);var off=asUTC-o.ts*1000; /* إزاحة المنطقة بالمللي */
+  return o.ts*1000-off; /* منتصف ليل المكان بتوقيت UTC */
+ }catch(e){return o.ts*1000}
+}
+function buildFixed(o,d){var base=fixTs(o,d);return KEYS.map(function(k){var hm=o.timings[k].split(' ')[0].split(':');return {k:k,t:base+(+hm[0]*60+ +hm[1])*60000,hm:hm[0]+':'+hm[1]}})}
+var tzName='';
+function loadTimes(){
+ if(!place){return}
+ status='loading';setMeta('بنجيب مواقيت اليوم…');
+ var d=new Date(),d2=new Date(d.getTime()+86400000),d0=new Date(d.getTime()-86400000);
+ Promise.all([fetchDay(d0),fetchDay(d),fetchDay(d2)]).then(function(r){
+  tzName=r[1].tz;times=buildFixed(r[0],d0).concat(buildFixed(r[1],d),buildFixed(r[2],d2));status='ok';
+  todayDay=r[1];lastN=0;metaOK();renderList(r[1]);tick();
+ }).catch(function(){
+  status='err';
+  setMeta('تعذر جلب المواقيت (تأكد من الإنترنت أو من كتابة المدينة والدولة بالإنجليزية). جرّب مرة أخرى أو غيّر المدينة.',1);
+  $('slBarT').textContent='تعذر تحميل المواقيت — اضغط لإعادة المحاولة';
+ });
+}
+function metaOK(){setMeta('المواقيت لـ '+(place.label||(place.lat?'موقعك الحالي':''))+(tzName?' · '+tzName:''))}
+function renderList(day){
+ var l=$('slList');l.innerHTML='';
+ var n=nextP();
+ var base=fixTs(day);
+ KEYS.forEach(function(k){
+  var hm=day.timings[k].split(' ')[0].split(':'),t=base+(+hm[0]*60+ +hm[1])*60000;
+  var d=document.createElement('div');d.className='prow'+(k==='Sunrise'?' sun':'')+(n&&n.k===k&&n.t===t?' next':'');
+  d.innerHTML='<span>'+NAMES[k]+'</span><b>'+fmt(hm[0]+':'+hm[1])+'</b>';l.appendChild(d);
+ });
+}
+function nextP(){var now=Date.now();for(var i=0;i<times.length;i++){if(times[i].k!=='Sunrise'&&times[i].t>now)return times[i]}return null}
+var lastN=0,todayDay=null;
+function tick(){
+ var bt=$('slBarT');
+ if(!times.length){
+  if(!place){bt.textContent='حدد موقعك لعرض الصلاة القادمة';}
+  return;
+ }
+ var n=nextP();
+ if(!n){loadTimes();return}
+ var left=n.t-Date.now();
+ $('slName').textContent=NAMES[n.k];$('slCount').textContent=hms(left);
+ bt.textContent='الصلاة القادمة: '+NAMES[n.k]+' · '+fmt(n.hm)+' · بعد '+hms(left);
+ var hn=$('heroNext');if(hn)hn.textContent='الصلاة القادمة: '+NAMES[n.k]+' · '+fmt(n.hm)+' · بعد '+hms(left);
+ if(lastN!==n.t){lastN=n.t;if(todayDay)renderList(todayDay)}
+}
+setInterval(tick,1000);
+
+/* ---------- التنبيه ---------- */
+function nSupported(){return 'Notification' in window}
+function nState(){
+ var el=$('slNState'),on=$('slNotif').checked;
+ if(!on){el.textContent='التنبيه متوقف.';return}
+ if(!nSupported()){el.textContent='المتصفح لا يدعم الإشعارات. سيظهر تنبيه داخل الصفحة مع صوت واهتزاز.';return}
+ var p=Notification.permission;
+ el.textContent=p==='granted'?'الإشعارات مسموحة. التنبيه قبل الأذان بـ '+ar(lead.value)+' دقيقة.':p==='denied'?'الإشعارات محظورة من إعدادات المتصفح. سيظهر تنبيه داخل الصفحة بدلًا منها.':'اسمح بالإشعارات عند ظهور الطلب.';
+}
+function askPerm(cb){
+ if(nSupported()&&Notification.permission==='default'){try{var r=Notification.requestPermission(function(){});if(r&&r.then)r.then(function(){nState();cb&&cb()});else{nState();cb&&cb()}}catch(e){cb&&cb()}}
+ else cb&&cb();
+}
+$('slNotif').checked=store.get('sl_notif','0')==='1';
+$('slNotif').onchange=function(){store.set('sl_notif',this.checked?'1':'0');if(this.checked)askPerm();nState();checkAlerts()};
+lead.addEventListener('change',function(){nState();});
+nState();
+var actx;
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();var o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.frequency.value=660;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+1.2);o.start();o.stop(actx.currentTime+1.2)}catch(e){}}
+function fire(title,body){
+ toast(title+' · '+body,20000);beep();
+ try{if(navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}
+ if(nSupported()&&Notification.permission==='granted'){
+  var opts={body:body,icon:'icons/icon-192.png',tag:'prayer-'+title,lang:'ar',dir:'rtl',vibrate:[200,100,200],data:{url:'./#prayer'}};
+  var viaNew=function(){try{new Notification(title,opts)}catch(e){}};
+  if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(function(r){if(r)return r.showNotification(title,opts);viaNew()}).catch(viaNew)}
+  else viaNew();
+ }
+}
+function checkAlerts(){
+ if(store.get('sl_notif','0')!=='1'||!times.length)return;
+ var now=Date.now(),L=(+lead.value||15)*60000;
+ times.forEach(function(p){
+  if(p.k==='Sunrise')return;
+  if(now>=p.t-L&&now<p.t){
+   var key='slnt:'+p.t+':'+lead.value;if(store.get(key,''))return;store.set(key,'1');
+   fire('اقتربت صلاة '+NAMES[p.k],'باقي '+ar(Math.max(1,Math.ceil((p.t-now)/60000)))+' دقيقة على الأذان ('+fmt(p.hm)+')');
+  }
+ });
+}
+setInterval(checkAlerts,10000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();checkAlerts()}});
+$('slTest').onclick=function(){askPerm(function(){nState();fire('اقتربت صلاة (تجربة)','هكذا سيظهر التنبيه قبل الأذان بـ '+ar(lead.value)+' دقيقة')})};
+bar.addEventListener('click',function(){if(status==='err')loadTimes()});
+
+/* ---------- البدء ---------- */
+if(place)loadTimes();
+else{
+ $('slBarT').textContent='حدد موقعك لعرض الصلاة القادمة';
+ setMeta('لم يتم تحديد مكانك بعد. اضغط «استخدم موقعي» أو اختر مدينتك.');
+ if(window.isSecureContext&&navigator.permissions){navigator.permissions.query({name:'geolocation'}).then(function(s){if(s.state==='granted')$('slGeo').click()}).catch(function(){})}
+}
+
+/* ---------- صوت الأذكار ---------- */
+var AZORDER=['27','28','25'],azOff=null,cur=null,curBtn=null,au=new Audio();
+au.preload='none';
+function offsets(cb){
+ if(azOff)return cb(azOff);
+ fetch('data/azkar.json').then(function(r){return r.json()}).then(function(j){var o={},n=0;AZORDER.forEach(function(k){o[k]=n;n+=j[k].items.length});azOff=o;cb(o)});
+}
+function stopAz(){au.pause();if(curBtn){curBtn.textContent='🔊 استمع';curBtn.classList.remove('on')}cur=null;curBtn=null}
+au.onended=stopAz;
+au.onerror=function(){var b=curBtn;stopAz();toast('تعذر تشغيل الصوت. تأكد من الاتصال بالإنترنت.');};
+var azOK=null;
+function decorate(){
+ var l=$('azList');if(!l)return;
+ if(azOK===null){fetch('adhkar/001.ogg',{method:'HEAD'}).then(function(r){azOK=r.ok;if(azOK)decorate()}).catch(function(){azOK=false});return}
+ if(!azOK)return;var m=location.hash.match(/azkar\/(\d+)/),id=m?m[1]:'27';
+ offsets(function(o){
+  if(o[id]===undefined)return;
+  [].forEach.call(l.querySelectorAll('.zk'),function(z,i){
+   if(z.querySelector('.azplay'))return;
+   var b=document.createElement('button');b.type='button';b.className='azplay';b.textContent='🔊 استمع';
+   var num=pad3(o[id]+i+1);b.dataset.n=num;
+   b.onclick=function(ev){ev.stopPropagation();
+    if(cur===num){stopAz();return}
+    stopAz();cur=num;curBtn=b;b.textContent='⏹ إيقاف';b.classList.add('on');
+    au.src='adhkar/'+num+'.ogg';var p=au.play();if(p&&p.catch)p.catch(function(){if(cur===num){stopAz();toast('تعذر تشغيل الصوت.')}});
+   };
+   z.appendChild(b);
+  });
+ });
+}
+function pad3(n){return ('00'+n).slice(-3)}
+var azl=$('azList');
+if(azl){new MutationObserver(function(){decorate()}).observe(azl,{childList:true});}
+window.addEventListener('hashchange',function(){stopAz()});
+})();
