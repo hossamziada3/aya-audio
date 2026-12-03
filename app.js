@@ -180,7 +180,8 @@ function buildMushaf(){
   else{var rb=$('bmkRibbon');rb.classList.add('bmkflash2');setTimeout(function(){rb.classList.remove('bmkflash2')},2500)}
   toast('العلامة في صفحة '+ar(b),2200);
  };
- $('stopBtn').onclick=stop;
+ $('stopBtn').onclick=function(){stop();store.set(RES_KEY,'');startK=null;var n=$('nowPlaying');if(n)n.textContent='';updMain();toast('وقف التشغيل تمامًا',1800)};
+ $('setBtn').onclick=function(){location.hash='#settings'};
  $('modeBtn').onclick=function(){sMode=!sMode;store.set('pmode',sMode?'s':'m');go(page)};
  $('sheetClose').onclick=closeSheet;
  $('speakBtn').onclick=speakTafsir;
