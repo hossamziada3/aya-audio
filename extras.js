@@ -269,12 +269,6 @@ function renderStoriesList(){
   var d=document.createElement('div');d.className='zk stcard';
   var n=document.createElement('div');n.className='stn';n.textContent=s.name;d.appendChild(n);
   d.appendChild(stBadges(s));
-  if(s.audioLocal){
-   var dl=document.createElement('button');dl.className='stdl';
-   dl.title='تحميل صوت القصة';dl.setAttribute('aria-label','تحميل صوت القصة');dl.innerHTML=DL_SVG;
-   dl.onclick=function(e){e.stopPropagation();downloadFile(s.audioLocal,s.id+'.ogg',dl)};
-   d.appendChild(dl);
-  }
   d.onclick=function(){location.hash='#stories/'+s.id};
   l.appendChild(d);
  });
@@ -299,8 +293,8 @@ function openStory(id){
   ab.appendChild(p);
   ab.appendChild(buildStoryPlayer(src));
   if(s.audioLocal){
-   var dl2=document.createElement('button');dl2.className='btn ghost storydl';
-   dl2.textContent='تحميل صوت القصة';
+   var dl2=document.createElement('button');dl2.className='storydl';
+   dl2.textContent='تحميل الصوت للجهاز';
    dl2.onclick=function(){downloadFile(s.audioLocal,s.id+'.ogg',dl2)};
    ab.appendChild(dl2);
   }

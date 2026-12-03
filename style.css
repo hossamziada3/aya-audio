@@ -228,3 +228,5 @@ body.hasbar aside{top:calc(var(--slh,34px) + 56px)!important;height:calc(100vh -
 }
 @media(max-width:380px){#text{font-size:var(--fs,22px);line-height:2.2}#mushaf{padding:10px 8px 14px}}
 .hdr-nav input{width:54px}
+.storydl{display:block;margin:2px auto 8px;background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:4px 8px}
+.storydl:disabled{opacity:.5}
