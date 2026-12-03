@@ -644,7 +644,7 @@ function startHere(){
 }
 function updMain(){
  var b=$('playMain');if(!b)return;
- if(playMode&&player&&!player.paused&&!startK)b.textContent='⏸ إيقاف مؤقت';
+ if(playMode&&player&&!player.paused&&!startK){b.textContent='⏸ إيقاف مؤقت';var np=$('nowPlaying');if(np&&/متوقف/.test(np.textContent)&&playMode==='recite'&&queue[qi]){var pq=queue[qi].split(':');np.textContent='يُتلى الآن: سورة '+surahs[pq[0]-1][1]+' آية '+ar(pq[1])}}
  else if(playMode||(curKey()&&kmap[curKey()]===page&&!startK))b.textContent='▶ كمّل';
  else b.textContent='▶ شغّل';
 }
