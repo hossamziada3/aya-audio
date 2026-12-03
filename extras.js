@@ -211,7 +211,7 @@ function nmOpen(n){
  var close=function(){nmStop();o.remove();document.body.style.overflow=''};
  h.children[2].onclick=close;o.onclick=function(e){if(e.target===o)close()};
  p.appendChild(h);
- if(nmOK)p.appendChild(nmPlayBtn(n));
+ if(nmOK){var pb=nmPlayBtn(n);p.appendChild(pb);setTimeout(function(){pb.click()},0)}
  var add=function(t,txt,cls){var d=document.createElement('div');d.className=cls||'nm-s';var k=document.createElement('b');k.textContent=t;var v=document.createElement('p');v.textContent=txt;d.appendChild(k);d.appendChild(v);p.appendChild(d)};
  add('المعنى',n.m);
  add('الشرح والتفسير',n.e);
