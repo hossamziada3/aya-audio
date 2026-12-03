@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -46,17 +46,23 @@
     </aside>
     <main>
       <div class="bar">
-        <button id="playAyah">▶ الآية</button>
-        <button id="playPage">▶ الصفحة</button>
-        <button id="playSurah">▶ السورة</button>
-        <button id="rngBtn">مقطع ▾</button>
-        <button id="bmkBtn" title="علامة التوقف">🔖 علّم هنا</button>
-        <button id="pauseBtn">⏸ توقف</button>
-        <button id="resumeBtn">▶ استمرار</button>
-        <button id="restartBtn">↺ إعادة من الأول</button>
-        <button id="stopBtn">■ إيقاف</button>
-        <button id="bmkGo" class="bmkgo" hidden>‹ علامتي</button>
-        <span class="rec">القارئ: <b id="recName"></b> <a href="#settings">تغيير</a></span>
+        <div class="brow">
+          <button id="playMain" class="b-main">▶ تشغيل</button>
+          <button id="restartBtn" class="b-sq" title="من الأول" aria-label="إعادة من الأول">↺<small>من الأول</small></button>
+          <button id="moreBtn" class="b-sq" aria-label="المزيد">⋯<small>المزيد</small></button>
+        </div>
+        <div class="brow">
+          <button id="bmkBtn" class="b-bmk" title="علامة التوقف">🔖 علّم هنا</button>
+          <button id="bmkGo" class="b-bmk b-find">🔍 روح للعلامة</button>
+        </div>
+        <div id="morePanel" class="morep" hidden>
+          <button id="playAyah">▶ الآية</button>
+          <button id="playPage">▶ الصفحة</button>
+          <button id="playSurah">▶ السورة</button>
+          <button id="rngBtn">مقطع ▾</button>
+          <button id="stopBtn">■ إيقاف</button>
+          <span class="rec">القارئ: <b id="recName"></b> <a href="#settings">تغيير</a></span>
+        </div>
         <span id="nowPlaying"></span>
       </div>
       <div id="rangePanel" class="card" hidden>
@@ -233,8 +239,8 @@
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=9"></script>
-<script src="extras.js?v=9"></script>
-<script src="salah.js?v=9"></script>
+<script src="app.js?v=10"></script>
+<script src="extras.js?v=10"></script>
+<script src="salah.js?v=10"></script>
 </body>
 </html>

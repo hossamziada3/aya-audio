@@ -109,8 +109,7 @@ function markBmk(){
  var b=+store.get('bookmark',0),rb=$('bmkRibbon'),bg=$('bmkGo'),bb=$('bmkBtn');
  if(!rb)return;
  rb.hidden=b!==page;
- bg.hidden=!b||b===page;
- if(b)bg.textContent='‹ علامتي (ص '+ar(b)+')';
+ bg.textContent=b?(b===page?'🔍 العلامة هنا':'🔍 روح للعلامة (ص '+ar(b)+')'):'🔍 مفيش علامة';
  bb.textContent=b===page?'🔖 شيل العلامة':'🔖 علّم هنا';
 }
 function curSurah(){
@@ -167,10 +166,19 @@ function buildMushaf(){
  $('bmkBtn').onclick=function(){
   var b=+store.get('bookmark',0);
   if(b===page){store.set('bookmark','');toast('اتشالت العلامة')}
-  else{store.set('bookmark',page);toast('اتحفظت العلامة في صفحة '+ar(page))}
+  else{store.set('bookmark',page);store.set('bookmark_a',sel&&kmap[sel]===page?sel:'');toast('اتحفظت العلامة في صفحة '+ar(page)+(store.get('bookmark_a','')?' عند الآية '+ar(store.get('bookmark_a','').split(':')[1]):''))}
   markBmk();
  };
- $('bmkGo').onclick=function(){var b=+store.get('bookmark',0);if(b)go(b)};
+ $('bmkGo').onclick=function(){
+  var b=+store.get('bookmark',0);
+  if(!b){toast('مفيش علامة محفوظة. دوس «علّم هنا» عشان تحفظ مكانك');return}
+  if(b!==page)go(b);
+  var a=store.get('bookmark_a',''),el=a?document.querySelector('.ayah[data-k="'+a+'"]'):null;
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('bmkflash');setTimeout(function(){el.classList.remove('bmkflash')},2500)}
+  else{var rb=$('bmkRibbon');rb.classList.add('bmkflash2');setTimeout(function(){rb.classList.remove('bmkflash2')},2500)}
+  toast('العلامة في صفحة '+ar(b),2200);
+ };
  $('stopBtn').onclick=stop;
  $('sheetClose').onclick=closeSheet;
  $('speakBtn').onclick=speakTafsir;
@@ -192,7 +200,15 @@ function buildMushaf(){
   var sl=window.getSelection?String(window.getSelection()):'';if(sl)return;
   if(dx<0)go(page+1);else go(page-1);
  },{passive:true});
- $('pauseBtn').onclick=pausePlay;$('resumeBtn').onclick=resumePlay;$('restartBtn').onclick=restartPlay;
+ $('restartBtn').onclick=restartPlay;
+ $('playMain').onclick=function(){
+  if(playMode&&!player.paused){pausePlay();return}
+  if(playMode||loadSaved()){resumePlay();return}
+  startQueue(pageVerses(),indexOfSel(),true);
+ };
+ $('moreBtn').onclick=function(){var m=$('morePanel');m.hidden=!m.hidden;$('moreBtn').classList.toggle('on',!m.hidden)};
+ $('morePanel').addEventListener('click',function(e){if(e.target.tagName==='BUTTON'&&e.target.id!=='rngBtn'){this.hidden=true;$('moreBtn').classList.remove('on')}});
+ updMain();
  window.addEventListener('pagehide',savePos);
  document.addEventListener('visibilitychange',function(){if(document.hidden)savePos()});
  showSaved();
@@ -367,6 +383,7 @@ function startQueue(list,i,cont){stopTafsirAudio();stopSpeak();playMode='recite'
 var pre={},LEAD_SEC=0.1;
 function bindPlayer(el){
  if(el._b)return el;el._b=1;
+ ['play','pause'].forEach(function(n){el.addEventListener(n,function(){if(el===player)updMain()})});
  el.addEventListener('ended',function(){if(el===player&&!el._adv){el._adv=1;onPlayerEnded()}});
  el.addEventListener('error',function(){if(el===player){var n=$('nowPlaying');if(n)n.textContent='تعذر تحميل الصوت، تأكد من الإنترنت'}});
  el.addEventListener('timeupdate',function(){if(el!==player)return;var n=Date.now();if(n-(savePos.t||0)>1500){savePos.t=n;savePos()}});
@@ -450,6 +467,12 @@ function next(){
  }
  playCurrent();
 }
+function updMain(){
+ var b=$('playMain');if(!b)return;
+ if(playMode&&player&&!player.paused)b.textContent='⏸ توقف';
+ else if(playMode||loadSaved())b.textContent='▶ استمرار';
+ else b.textContent='▶ تشغيل';
+}
 function endAll(){stop();store.set(RES_KEY,'')}
 function savePos(){
  if(!playMode||!player.src)return;var o;
@@ -492,7 +515,7 @@ function restartPlay(){
 }
 function stop(){
  savePos();
- player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;preloadNext();
+ player.pause();playMode=null;queue=[];qi=-1;qCont=false;reciteRepeat=false;tList=[];tSegs=[];ti=-1;tRepeat=false;preloadNext();updMain();
  document.querySelectorAll('.ayah.playing').forEach(function(e){e.classList.remove('playing')});
  var n=$('nowPlaying');if(n)n.textContent='';
 }
