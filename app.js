@@ -56,7 +56,7 @@ window.addEventListener('scroll',function(){if($('v-settings')&&$('v-settings').
 function saveOrigin(){
  var o={v:cur.v,h:cur.h,y:lastY,sel:null,tab:null};
  if(cur.v==='mushaf'){
-  o.h='#mushaf?p='+page+(sel?'&a='+sel:'');
+  o.h='#mushaf?p='+page+'&s='+viewS+(sel?'&a='+sel:'');
   if(sel&&!$('sheet').hidden){o.sel=sel;var t=document.querySelector('.tab.active');o.tab=t?t.dataset.t:null}
  }
  store.set('settings_origin',JSON.stringify(o));
@@ -99,22 +99,23 @@ function openMushaf(){
   Q.forEach(function(pg,i){pg.forEach(function(v){kmap[v[0]]=i+1})});
   if(!store.get('bookmark','')&&store.get('page',''))store.set('bookmark',store.get('page','1'));
   var h=location.hash.match(/p=(\d+)/),ha=location.hash.match(/a=(\d+:\d+)/);
-  go(h?+h[1]:+store.get('page',1));
+  var hs=location.hash.match(/s=(\d+)/);viewS=hs?+hs[1]:+store.get('vs',0);go(h?+h[1]:+store.get('page',1));
   if(ha)select(ha[1]);
  }).catch(function(e){mushafReady=false;$('text').textContent='تعذر تحميل البيانات: '+e});
 }
 function recName(){var r=RECITERS.filter(function(x){return x[0]===store.get('reciter',RECITERS[0][0])})[0]||RECITERS[0];return r[1]}
-var startK=null,kmap={},playMode=null,reciteRepeat=false,tList=[],tSegs=[],ti=-1,tRepeat=false;
+var startK=null,viewS=0,sMode=store.get('pmode','s')!=='m',kmap={},playMode=null,reciteRepeat=false,tList=[],tSegs=[],ti=-1,tRepeat=false;
 function markBmk(){
  var b=+store.get('bookmark',0),rb=$('bmkRibbon'),bg=$('bmkGo'),bb=$('bmkBtn');
  if(!rb)return;
- rb.hidden=b!==page;
- bg.textContent=b?(b===page?'🔍 العلامة هنا':'🔍 روح للعلامة (ص '+ar(b)+')'):'🔍 مفيش علامة';
- bb.textContent=b===page?'🔖 شيل العلامة':'🔖 علّم هنا';
+ var bs=+store.get('bookmark_s',0),here=b===page&&(!bs||bs===viewS);
+ rb.hidden=!here;
+ bg.textContent=b?(here?'🔍 العلامة هنا':'🔍 روح للعلامة ('+(bs&&sMode?surahs[bs-1][1]+' ص '+ar(b-sFirst(bs)+1):'ص '+ar(b))+')'):'🔍 مفيش علامة';
+ bb.textContent=here?'🔖 شيل العلامة':'🔖 علّم هنا';
 }
 function curSurah(){
  if(sel)return +sel.split(':')[0];
- return +Q[page-1][0][0].split(':')[0];
+ return viewS||+Q[page-1][0][0].split(':')[0];
 }
 function rngDefaults(){
  var s=curSurah(),n=surahs[s-1][2];
@@ -130,9 +131,9 @@ function buildMushaf(){
  if(TAF_FULL_URL){var tfd=$('tafFullDl');tfd.hidden=false;tfd.href=TAF_FULL_URL}
  renderSurahs('');
  $('surahSearch').oninput=function(){renderSurahs(this.value.trim())};
- $('prevBtn').onclick=function(){go(page-1)};
- $('nextBtn').onclick=function(){go(page+1)};
- $('pageInp').onchange=function(){go(+this.value)};
+ $('prevBtn').onclick=function(){turn(-1)};
+ $('nextBtn').onclick=function(){turn(1)};
+ $('pageInp').onchange=function(){var v=Math.max(1,+this.value||1);if(sMode){v=Math.min(v,sLast(viewS)-sFirst(viewS)+1);go(sFirst(viewS)+v-1)}else go(v)};
  $('menuBtn').onclick=function(){$('side').classList.toggle('open')};
  $('playAyah').onclick=function(){if(!sel){toast('اختر آية أولاً');return}startQueue(pageVerses(),indexOfSel(),true)};
  $('playPage').onclick=function(){startQueue(pageVerses(),0,true)};
@@ -165,14 +166,14 @@ function buildMushaf(){
  };
  $('bmkBtn').onclick=function(){
   var b=+store.get('bookmark',0);
-  if(b===page){store.set('bookmark','');toast('اتشالت العلامة')}
-  else{store.set('bookmark',page);store.set('bookmark_a',sel&&kmap[sel]===page?sel:'');toast('اتحفظت العلامة في صفحة '+ar(page)+(store.get('bookmark_a','')?' عند الآية '+ar(store.get('bookmark_a','').split(':')[1]):''))}
+  if(b===page&&(!(+store.get('bookmark_s',0))||+store.get('bookmark_s',0)===viewS)){store.set('bookmark','');toast('اتشالت العلامة')}
+  else{store.set('bookmark',page);store.set('bookmark_s',viewS);store.set('bookmark_a',sel&&kmap[sel]===page?sel:'');toast('اتحفظت العلامة في صفحة '+ar(page)+(store.get('bookmark_a','')?' عند الآية '+ar(store.get('bookmark_a','').split(':')[1]):''))}
   markBmk();
  };
  $('bmkGo').onclick=function(){
   var b=+store.get('bookmark',0);
   if(!b){toast('مفيش علامة محفوظة. دوس «علّم هنا» عشان تحفظ مكانك');return}
-  if(b!==page)go(b);
+  var bs=+store.get('bookmark_s',0)||0;if(b!==page||(bs&&bs!==viewS))goS(bs||viewS,b);
   var a=store.get('bookmark_a',''),el=a?document.querySelector('.ayah[data-k="'+a+'"]'):null;
   window.scrollTo({top:0,behavior:'smooth'});
   if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('bmkflash');setTimeout(function(){el.classList.remove('bmkflash')},2500)}
@@ -180,6 +181,7 @@ function buildMushaf(){
   toast('العلامة في صفحة '+ar(b),2200);
  };
  $('stopBtn').onclick=stop;
+ $('modeBtn').onclick=function(){sMode=!sMode;store.set('pmode',sMode?'s':'m');go(page)};
  $('sheetClose').onclick=closeSheet;
  $('speakBtn').onclick=speakTafsir;
  document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){
@@ -193,12 +195,28 @@ function buildMushaf(){
   if(e.touches.length!==1||(e.target.closest&&e.target.closest('#sheet,#side,input,select,textarea,.bar,#rangePanel'))){tOK=false;return}
   var t=e.touches[0];tx0=t.clientX;ty0=t.clientY;tt0=Date.now();tOK=true;
  },{passive:true});
+ var lock=0,mu=$('mushaf');
+ mv.addEventListener('touchmove',function(e){
+  if(!tOK||turning)return;var t=e.touches[0],dx=t.clientX-tx0,dy=t.clientY-ty0;
+  if(!lock){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4)lock=1;else if(Math.abs(dy)>12)lock=-1}
+  if(lock===1){var lim=dx<0?nextView():prevView();var k=lim?1:.25;mu.style.transition='none';mu.style.transform='translateX('+(dx*k)+'px)';mu.style.opacity=String(1-Math.min(.5,Math.abs(dx)/(mu.offsetWidth*1.4)))}
+ },{passive:true});
+ mv.addEventListener('touchcancel',function(){tOK=false;lock=0;mu.style.transition='transform .2s';mu.style.transform='';mu.style.opacity=''},{passive:true});
  mv.addEventListener('touchend',function(e){
-  if(!tOK)return;tOK=false;
+  if(!tOK)return;tOK=false;var lk=lock;lock=0;
   var t=e.changedTouches[0],dx=t.clientX-tx0,dy=t.clientY-ty0;
-  if(Date.now()-tt0>900||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.6)return;
-  var sl=window.getSelection?String(window.getSelection()):'';if(sl)return;
-  if(dx<0)go(page+1);else go(page-1);
+  var ok=lk===1&&Date.now()-tt0<1200&&Math.abs(dx)>=70&&Math.abs(dy)<=Math.abs(dx)*0.6;
+  var sl=window.getSelection?String(window.getSelection()):'';if(sl)ok=false;
+  var v=dx<0?nextView():prevView();
+  if(!ok||!v){mu.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s';mu.style.transform='';mu.style.opacity='';setTimeout(function(){mu.style.transition=''},240);return}
+  /* أكمل الانزلاق من مكان الإصبع */
+  var w=mu.offsetWidth+30,dir=dx<0?1:-1;turning=true;
+  mu.style.transition='transform .16s ease-in,opacity .16s';mu.style.transform='translateX('+(dir*-w)+'px)';mu.style.opacity='.2';
+  setTimeout(function(){
+   toView(v);mu.style.transition='none';mu.style.transform='translateX('+(dir*w)+'px)';void mu.offsetWidth;
+   mu.style.transition='transform .26s cubic-bezier(.2,.8,.2,1),opacity .26s';mu.style.transform='';mu.style.opacity='';
+   setTimeout(function(){mu.style.transition='';turning=false},280);
+  },160);
  },{passive:true});
  $('restartBtn').onclick=restartPlay;
  $('playMain').onclick=function(){
@@ -214,7 +232,7 @@ function buildMushaf(){
  document.addEventListener('visibilitychange',function(){if(document.hidden)savePos()});
  showSaved();
  document.addEventListener('keydown',function(e){if($('v-mushaf').hidden||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
-  if(e.key==='ArrowLeft')go(page+1);if(e.key==='ArrowRight')go(page-1)});
+  if(e.key==='ArrowLeft')turn(1);if(e.key==='ArrowRight')turn(-1)});
 }
 function renderSurahs(f){
  var ul=$('surahList');ul.innerHTML='';
@@ -222,21 +240,68 @@ function renderSurahs(f){
   if(f&&(s[1].indexOf(f)<0&&String(s[0])!==f))return;
   var li=document.createElement('li');li.dataset.id=s[0];
   li.innerHTML='<span>'+ar(s[0])+'. '+s[1]+'</span><small>'+ar(s[2])+' آية</small>';
-  li.onclick=function(){var k1=s[0]+':1';sel=null;go(kmap[k1]||s[3]);startK=k1;toast('سورة '+s[1]+': التشغيل هيبدأ من الآية ١');$('side').classList.remove('open')};
+  li.onclick=function(){var k1=s[0]+':1';sel=null;goS(s[0],kmap[k1]||s[3]);startK=k1;$('side').classList.remove('open')};
   ul.appendChild(li);
  });
 }
-function pageVerses(){return Q[page-1].map(function(v){return v[0]})}
+/* ---- ترقيم خاص بكل سورة: صفحات السورة = صفحات المصحف اللي فيها آيات السورة، وتعرض آيات السورة بس ---- */
+function sFirst(s){return kmap[s+':1']||1}
+function sLast(s){return kmap[s+':'+surahs[s-1][2]]||sFirst(s)}
+function viewList(s,p){
+ var a=Q[p-1];
+ if(!sMode||!s)return a;
+ var r=a.filter(function(v){return +v[0].split(':')[0]===s});
+ return r.length?r:a;
+}
+function pageVerses(){return viewList(viewS,page).map(function(v){return v[0]})}
+function goS(s,p){viewS=s;go(p)}
+function nextView(){
+ if(!sMode)return page<604?{s:0,p:page+1}:null;
+ if(page<sLast(viewS))return {s:viewS,p:page+1};
+ if(viewS<114)return {s:viewS+1,p:sFirst(viewS+1)};
+ return null;
+}
+function prevView(){
+ if(!sMode)return page>1?{s:0,p:page-1}:null;
+ if(page>sFirst(viewS))return {s:viewS,p:page-1};
+ if(viewS>1)return {s:viewS-1,p:sLast(viewS-1)};
+ return null;
+}
+function toView(v){if(v)goS(v.s,v.p)}
+/* حركة قلب الصفحة */
+var turning=false;
+function slideTo(v,dir){
+ if(!v)return;
+ var m=$('mushaf');if(turning)return;
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){toView(v);return}
+ turning=true;var w=m.offsetWidth+30;
+ m.style.transition='transform .2s ease-in,opacity .2s';m.style.transform='translateX('+(dir*-w)+'px)';m.style.opacity='.2';
+ setTimeout(function(){
+  toView(v);
+  m.style.transition='none';m.style.transform='translateX('+(dir*w)+'px)';
+  void m.offsetWidth;
+  m.style.transition='transform .26s cubic-bezier(.2,.8,.2,1),opacity .26s';m.style.transform='';m.style.opacity='';
+  setTimeout(function(){m.style.transition='';turning=false},280);
+ },200);
+}
+function turn(dir){slideTo(dir>0?nextView():prevView(),dir)}
 function indexOfSel(){var i=pageVerses().indexOf(sel);return i<0?0:i}
 function go(p){
  p=Math.max(1,Math.min(604,p||1));page=p;startK=null;
- store.set('page',p);history.replaceState(null,'','#mushaf?p='+p+(sel?'&a='+sel:''));
- $('pageInp').value=p;if(typeof updMain==='function')updMain();$('recName').textContent=recName();markBmk();
+ if(!viewS||p<sFirst(viewS)||p>sLast(viewS))viewS=+Q[p-1][0][0].split(':')[0];
+ store.set('vs',viewS);
+ store.set('page',p);history.replaceState(null,'','#mushaf?p='+p+'&s='+viewS+(sel?'&a='+sel:''));
+ if(typeof updMain==='function')updMain();$('recName').textContent=recName();markBmk();
  var box=$('text');box.innerHTML='';
- var first=Q[p-1][0][0].split(':');
- $('pageInfo').textContent='صفحة '+ar(p)+' · '+surahs[first[0]-1][1];
- document.querySelectorAll('#surahList li').forEach(function(li){li.classList.toggle('cur',+li.dataset.id===+first[0])});
- Q[p-1].forEach(function(v){
+ var VL=viewList(viewS,p),first=VL[0][0].split(':');
+ var sn=surahs[viewS-1][1],lo=p-sFirst(viewS)+1,lt=sLast(viewS)-sFirst(viewS)+1;
+ $('pageInfo').innerHTML=sMode?('<b>'+sn+'</b> · صفحة '+ar(lo)+' من '+ar(lt)+'<small> (ص '+ar(p)+' في المصحف)</small>'):('صفحة '+ar(p)+' · '+sn);
+ $('pageInp').value=sMode?lo:p;$('pageInp').max=sMode?lt:604;
+ if($('mushafTitle'))$('mushafTitle').textContent='سورة '+sn;
+ if($('playSurah'))$('playSurah').textContent='▶ سورة '+sn;
+ if($('modeBtn'))$('modeBtn').textContent=sMode?'📖 ترقيم المصحف':'📖 ترقيم السورة';
+ document.querySelectorAll('#surahList li').forEach(function(li){li.classList.toggle('cur',+li.dataset.id===viewS)});
+ VL.forEach(function(v){
   var k=v[0].split(':'),s=+k[0],a=+k[1];
   if(a===1){
    var h=document.createElement('span');h.className='sura-head';h.textContent='سورة '+surahs[s-1][1];box.appendChild(h);
@@ -481,7 +546,7 @@ function upcoming(){
   for(j=1;j<=2;j++){idx=qi+j;
    if(idx<queue.length)arr.push(ayahUrl(queue[idx]));
    else if(!qCont&&reciteRepeat)arr.push(ayahUrl(queue[idx%queue.length]));
-   else if(qCont&&idx===queue.length&&page<604&&Q[page])arr.push(ayahUrl(Q[page][0][0]));
+   else if(qCont&&idx===queue.length){var nv=nextView();if(nv){var vl=viewList(nv.s,nv.p);if(idx===queue.length){arr.push(ayahUrl(vl[0][0]))}}}
   }
  }else if(playMode==='tafsir'&&tList.length){
   for(j=1;j<=2;j++){idx=ti+j;
@@ -501,16 +566,16 @@ function switchTo(url){
  nu._adv=0;
  if(old!==nu){
   player=nu;
-  if(hoAt&&old&&old.constructor===WA){tails=tails.filter(function(t){return t._n});tails.push(old)}
+  if(hoAt&&old&&old instanceof WA){tails=tails.filter(function(t){return t._n});tails.push(old)}
   else{killTails();if(old&&!old.paused){old.pause()}}
-  if(old&&old.id!=='player'&&!(hoAt&&old.constructor===WA)){try{old.removeAttribute('src');old.load()}catch(e){}}
+  if(old&&old.id!=='player'&&!(hoAt&&old instanceof WA)){try{old.removeAttribute('src');old.load()}catch(e){}}
  }
  return nu;
 }
 var LEAD_WA=0.4,tuN=0;
 setInterval(function(){
  if(!playMode||player.paused||player._adv)return;
- if(player.constructor===WA){
+ if(player instanceof WA){
   if(player._n&&(++tuN%40===0))player._emit('timeupdate');
   if(!player._n||!isFinite(player.duration))return;
   var u=upcoming()[0],nx=u&&pre[u];
@@ -529,7 +594,7 @@ function playAt(t){if(t>0){var el=player;if(el.readyState>=1){try{el.currentTime
 function playCurrent(t0){
  var k=queue[qi];if(!k){stop();return}
  var p=k.split(':');
- var pg=kmap[k];if(pg&&pg!==page)go(pg);
+ var pg=kmap[k],ks=+p[0];if(pg&&(pg!==page||ks!==viewS))goS(ks,pg);
  switchTo(ayahUrl(k));
  playAt(t0);var pp=player.play(hoAt);if(pp&&pp.catch)pp.catch(function(){});preloadNext();
  document.querySelectorAll('.ayah').forEach(function(e){e.classList.toggle('playing',e.dataset.k===k)});
@@ -557,7 +622,7 @@ function next(){
  qi++;
  if(qi>=queue.length){
   if(!qCont&&reciteRepeat&&queue.length){qi=0;playCurrent();return}
-  if(qCont&&queue.length>1&&page<604){go(page+1);queue=pageVerses();qi=0;playCurrent();return}
+  if(qCont&&queue.length>1){var nv=nextView();if(nv){toView(nv);queue=pageVerses();qi=0;playCurrent();return}}
   endAll();return;
  }
  playCurrent();

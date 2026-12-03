@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Kufi+Arabic:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -31,7 +31,7 @@
 <section id="v-mushaf" class="view" hidden>
   <header class="top">
     <a class="back" href="#home" aria-label="الرئيسية">›</a>
-    <h2>المصحف</h2>
+    <h2 id="mushafTitle">المصحف</h2>
     <button id="menuBtn" class="hbtn" aria-label="السور">السور</button>
     <div class="hdr-nav">
       <button id="nextBtn" class="hbtn" title="الصفحة التالية">‹</button>
@@ -60,6 +60,7 @@
           <button id="playPage">▶ الصفحة</button>
           <button id="playSurah">▶ السورة</button>
           <button id="rngBtn">مقطع ▾</button>
+          <button id="modeBtn">📖 ترقيم المصحف</button>
           <button id="stopBtn">■ إيقاف</button>
           <span class="rec">القارئ: <b id="recName"></b> <a href="#settings">تغيير</a></span>
         </div>
@@ -239,8 +240,8 @@
 </section>
 
 <audio id="player" preload="none"></audio>
-<script src="app.js?v=12"></script>
-<script src="extras.js?v=12"></script>
-<script src="salah.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="extras.js?v=13"></script>
+<script src="salah.js?v=13"></script>
 </body>
 </html>
