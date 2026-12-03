@@ -184,7 +184,7 @@ body.hasbar aside{top:calc(var(--slh,34px) + 56px)!important;height:calc(100vh -
 .azplay.on{background:var(--btn);color:var(--btntext)}
 #setBack{font-size:16px;font-weight:700;white-space:nowrap}
 #slBar{height:auto;min-height:34px;padding:4px 10px;padding-top:calc(4px + env(safe-area-inset-top));white-space:normal;gap:6px 14px;flex-wrap:wrap;line-height:1.35;font-size:14px}
-#slBar b,#slBar i{font-style:normal;white-space:nowrap}
+#slBar b,#slBar i{font-style:normal;white-space:nowrap;display:inline-block}
 #slBar i{direction:ltr;unicode-bidi:isolate}
 @media(max-width:380px){#slBar{font-size:13px;padding-left:6px;padding-right:6px}}
 #slAlert{position:fixed;top:calc(var(--slh,34px) + 6px);left:10px;right:10px;z-index:70;max-width:520px;margin:0 auto;background:var(--surface);color:var(--text);border:2px solid var(--accent);border-radius:14px;padding:12px 40px 12px 16px;box-shadow:0 6px 24px #0005;line-height:1.7;text-align:center}

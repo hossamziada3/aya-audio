@@ -142,7 +142,7 @@ function tick(){
  if(!n){loadTimes();return}
  var left=n.t-Date.now();
  $('slName').textContent=NAMES[n.k];$('slCount').textContent=hms(left);
- bt.innerHTML='<b></b><i></i>';bt.firstChild.textContent=NAMES[n.k]+' '+fmt(n.hm);bt.lastChild.textContent='بعد '+hms(left);
+ bt.innerHTML='<b></b><i></i>';bt.firstChild.textContent=NAMES[n.k]+' '+fmt(n.hm);bt.lastChild.textContent='بعد\u00a0'+hms(left);
  var hn=$('heroNext');if(hn)hn.textContent='الصلاة القادمة: '+NAMES[n.k]+' · '+fmt(n.hm)+' · بعد '+hms(left);
  if(lastN!==n.t){lastN=n.t;if(todayDay)renderList(todayDay)}
 }
