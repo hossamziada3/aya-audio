@@ -29,9 +29,9 @@ box.innerHTML=
 ' <p class="small">اضغط الزر وسيطلب المتصفح إذن معرفة موقعك لحساب المواقيت بدقة. الموقع يبقى على جهازك ولا يُحفظ عندنا.</p>'+
 ' <button id="slGeo" class="btn">📍 استخدم موقعي</button>'+
 ' <p class="small" style="margin-top:12px">أو اختر مدينتك يدويًا:</p>'+
-' <div class="frm"><input id="slCity" list="slCities" placeholder="المدينة (مثال: Tanta)" autocomplete="off"><input id="slCountry" list="slCountries" placeholder="الدولة (مثال: Egypt)" autocomplete="off"><button id="slGo" class="btn">عرض</button></div>'+
+' <div class="frm"><input id="slCity" placeholder="المدينة" autocomplete="off"><input id="slCountry" list="slCountries" placeholder="الدولة" autocomplete="off"><button id="slGo" class="btn">عرض</button></div>'+
 ' <datalist id="slCountries"><option>Egypt</option><option>Saudi Arabia</option><option>United Arab Emirates</option><option>Kuwait</option><option>Qatar</option><option>Bahrain</option><option>Oman</option><option>Jordan</option><option>Palestine</option><option>Lebanon</option><option>Syria</option><option>Iraq</option><option>Yemen</option><option>Sudan</option><option>Libya</option><option>Tunisia</option><option>Algeria</option><option>Morocco</option><option>Turkey</option><option>United Kingdom</option><option>United States</option><option>Germany</option><option>France</option><option>Pakistan</option><option>Indonesia</option><option>Malaysia</option></datalist>'+
-' <datalist id="slCities"><option>Cairo</option><option>Alexandria</option><option>Tanta</option><option>El-Mahalla El-Kubra</option><option>Mansoura</option><option>Giza</option><option>Riyadh</option><option>Makkah</option><option>Madinah</option><option>Jeddah</option><option>Dubai</option><option>Amman</option><option>Istanbul</option></datalist>'+
+
 '</div>'+
 '<div class="card"><b>التنبيه قبل الأذان</b>'+
 ' <label class="sw" style="margin-top:8px"><input type="checkbox" id="slNotif"> <span>فعّل التنبيه قبل كل صلاة</span></label>'+
@@ -58,18 +58,25 @@ if(window.ResizeObserver)new ResizeObserver(syncH).observe(bar);window.addEventL
 
 /* ---------- الموقع ---------- */
 function setMeta(t,err){var m=$('slMeta');m.textContent=t;m.className='meta'+(err?' slerr':'')}
-$('slGeo').onclick=function(){
- if(!window.isSecureContext||!navigator.geolocation){setMeta('المتصفح لا يدعم تحديد الموقع هنا. اختر مدينتك من الأسفل.',1);return}
- setMeta('بنحدد موقعك… اسمح للمتصفح بذلك عند ظهور الطلب.');
+function geoErr(e,auto){
+ var msg=e&&e.code===1?'تم رفض إذن الموقع. المواقيت تحتاج موقعك: اضغط «استخدم موقعي» واسمح به، أو اسمح به من إعدادات المتصفح (أيقونة القفل بجانب العنوان)، أو اختر مدينتك يدويًا من الأسفل.':
+  e&&e.code===3?'انتهت مهلة تحديد الموقع. جرّب مرة أخرى أو اختر مدينتك يدويًا.':'تعذر تحديد موقعك. اختر مدينتك يدويًا من الأسفل.';
+ if(!place||auto===false)setMeta(msg,1);
+}
+function requestGeo(userTap,quiet){
+ if(!window.isSecureContext||!navigator.geolocation){if(userTap||!place)setMeta('المتصفح لا يدعم تحديد الموقع هنا. اختر مدينتك من الأسفل.',1);return}
+ if(userTap)setMeta('بنحدد موقعك… اسمح للمتصفح بذلك عند ظهور الطلب.');
  navigator.geolocation.getCurrentPosition(function(p){
-  place={lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),label:''};
-  store.set('loc',JSON.stringify({lat:place.lat,lon:place.lon,t:Date.now()}));
-  savePlace();loadTimes();labelPlace();
- },function(e){
-  var msg=e&&e.code===1?'تم رفض إذن الموقع. اسمح به من إعدادات المتصفح (أيقونة القفل بجانب العنوان) أو اختر مدينتك يدويًا من الأسفل.':
-   e&&e.code===3?'انتهت مهلة تحديد الموقع. جرّب مرة أخرى أو اختر مدينتك يدويًا.':'تعذر تحديد موقعك. اختر مدينتك يدويًا من الأسفل.';
-  setMeta(msg,1);$('slCity').focus&&0;
- },{enableHighAccuracy:false,timeout:20000,maximumAge:600000});
+  var lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4);
+  var moved=!place||!place.lat||Math.abs(place.lat-lat)>0.05||Math.abs(place.lon-lon)>0.05;
+  place={lat:lat,lon:lon,src:'gps',label:moved?'':(place.label||'')};
+  store.set('loc',JSON.stringify({lat:lat,lon:lon,t:Date.now()}));
+  savePlace();loadTimes();if(!place.label)labelPlace();
+ },function(e){if(userTap||!place)geoErr(e,false)},{enableHighAccuracy:false,timeout:20000,maximumAge:userTap?600000:300000});
+}
+$('slGeo').onclick=function(){
+ if(place&&place.city){place=null;savePlace();store.set('sl_place','')}
+ requestGeo(true);
 };
 $('slGo').onclick=function(){
  var c=$('slCity').value.trim(),k=$('slCountry').value.trim();
@@ -79,11 +86,12 @@ $('slGo').onclick=function(){
 function savePlace(){store.set('sl_place',JSON.stringify(place))}
 function labelPlace(){
  if(!place||!place.lat)return;
+ var p0=place;
  fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=ar&latitude='+place.lat+'&longitude='+place.lon).then(function(r){return r.json()}).then(function(j){
-  var l=[j.city||j.locality,j.countryName].filter(Boolean).join('، ');if(l){place.label=l;savePlace();metaOK()}
+  var l=[j.city||j.locality||j.principalSubdivision,j.countryName].filter(Boolean).join('، ');
+  if(l&&place===p0){place.label=l;savePlace();metaOK()}
  }).catch(function(){});
 }
-
 /* ---------- المواقيت ---------- */
 function fetchDay(d){
  var m=store.get('method',5),key='sl2:'+(place.city?place.city+place.country:place.lat+','+place.lon)+':'+m+':'+ddmmyyyy(d);
@@ -119,7 +127,8 @@ function loadTimes(){
   $('slBarT').textContent='تعذر تحميل المواقيت — اضغط لإعادة المحاولة';
  });
 }
-function metaOK(){setMeta('المواقيت لـ '+(place.label||(place.lat?'موقعك الحالي':''))+(tzName?' · '+tzName:''))}
+function placeName(){return place.label||(place.lat?(Math.abs(place.lat).toFixed(2)+(place.lat>=0?'°N ':'°S ')+Math.abs(place.lon).toFixed(2)+(place.lon>=0?'°E':'°W')):'')}
+function metaOK(){setMeta('📍 المواقيت لـ '+placeName()+(tzName?' · '+tzName:''))}
 function renderList(day){
  var l=$('slList');l.innerHTML='';
  var n=nextP();
@@ -198,9 +207,17 @@ bar.addEventListener('click',function(){if(status==='err')loadTimes()});
 if(place)loadTimes();
 else{
  $('slBarT').textContent='حدد موقعك لعرض الصلاة القادمة';
- setMeta('لم يتم تحديد مكانك بعد. اضغط «استخدم موقعي» أو اختر مدينتك.');
- if(window.isSecureContext&&navigator.permissions){navigator.permissions.query({name:'geolocation'}).then(function(s){if(s.state==='granted')$('slGeo').click()}).catch(function(){})}
+ setMeta('المواقيت تحتاج موقعك. اضغط «استخدم موقعي» واسمح للمتصفح، أو اختر مدينتك من الأسفل.');
 }
+/* عند كل فتح: اطلب الموقع (يظهر طلب الإذن أول مرة) وحدّث الإحداثيات لو كانت من الجهاز */
+(function(){
+ var go=function(){ if(place&&place.city)return; requestGeo(false) };
+ if(window.isSecureContext&&navigator.geolocation){
+  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(st){if(st.state!=='denied')go();else if(!place)geoErr({code:1},false)}).catch(go)}
+  else go();
+ }
+})();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&place&&!place.city&&Date.now()-((jget('loc')||{}).t||0)>600000)requestGeo(false)});
 
 /* ---------- صوت الأذكار ---------- */
 var AZORDER=['27','28','25'],azOff=null,cur=null,curBtn=null,au=new Audio();
