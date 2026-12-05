@@ -464,7 +464,8 @@ function bindPlayer(el){
  if(el._b)return el;el._b=1;
  ['play','pause'].forEach(function(n){el.addEventListener(n,function(){if(el===player)updMain()})});
  el.addEventListener('ended',function(){if(el===player&&!el._adv){el._adv=1;onPlayerEnded()}});
- el.addEventListener('error',function(){if(el===player){var n=$('nowPlaying');if(n)n.textContent='تعذر تحميل الصوت، تأكد من الإنترنت'}});
+ el.addEventListener('error',function(){if(el===player){var n=$('nowPlaying');if(n){var alt=ALT[el.src];if(alt&&!el._tried&&el.tagName){el._tried=1;markSrcBad();el.src=alt;var q=el.play();if(q&&q.catch)q.catch(function(){});return}
+ n.textContent='تعذر تحميل الصوت. تأكد من الإنترنت. ';var b=document.createElement('button');b.className='btn';b.textContent='إعادة المحاولة';b.onclick=function(){if(playMode==='recite'&&queue[qi])playCurrent();else if(playMode==='tafsir')tafsirPlay()};n.appendChild(b)}}});
  el.addEventListener('timeupdate',function(){if(el!==player)return;var n=Date.now();if(n-(savePos.t||0)>1500){savePos.t=n;savePos()}});
  return el;
 }
@@ -476,9 +477,14 @@ var IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='
 function unlockAC(){var c=ac();if(c&&c.state!=='running'){try{var p=c.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}return c}
 ['touchend','click'].forEach(function(n){document.addEventListener(n,function(){if(AC&&AC.state!=='running'){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}},{passive:true})});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&AC&&AC.state!=='running'){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){})}catch(e){}}});
+var ISL={'Alafasy_128kbps':'128/ar.alafasy','Maher_AlMuaiqly_64kbps':'64/ar.mahermuaiqly','Abdurrahmaan_As-Sudais_192kbps':'192/ar.abdurrahmaansudais','Saood_ash-Shuraym_128kbps':'64/ar.saoodshuraym','Husary_128kbps':'128/ar.husary','Minshawy_Murattal_128kbps':'128/ar.minshawi','Abdul_Basit_Murattal_192kbps':'192/ar.abdulbasitmurattal','Abu_Bakr_Ash-Shaatree_128kbps':'128/ar.shaatree','Hudhaify_128kbps':'128/ar.hudhaify'};
+var SRC_BAD=false,ALT={};try{SRC_BAD=sessionStorage.getItem('aya_src_bad')==='1'}catch(e){}
+function markSrcBad(){if(SRC_BAD)return;SRC_BAD=true;try{sessionStorage.setItem('aya_src_bad','1')}catch(e){}}
+function gnum(k){var p=k.split(':'),n=+p[1];for(var i=0;i<+p[0]-1;i++)n+=surahs[i][2];return n}
 function fetchBuf(url){
  if(bufs[url])return bufs[url];
- return bufs[url]=fetch(url).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){
+ var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){markSrcBad();if(ctl)ctl.abort()},7000);
+ return bufs[url]=fetch(url,ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(ab){
   return new Promise(function(ok,no){var p=AC.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)});
  }).catch(function(e){delete bufs[url];throw e});
 }
@@ -525,7 +531,7 @@ WA.prototype={
    if(me._fail){
     var h=me._h=new Audio(me.src);h.preload='auto';
     h.onended=function(){me.paused=true;me._emit('ended')};
-    h.onerror=function(){me._emit('error')};
+    h.onerror=function(){var alt=ALT[me.src];if(alt&&!me._tried){me._tried=1;markSrcBad();h.src=alt;var q=h.play();if(q&&q.catch)q.catch(function(){});return}me._emit('error')};
     if(me._off)try{h.currentTime=me._off}catch(e){}
     return h.play();
    }
@@ -538,21 +544,28 @@ WA.prototype={
  }
 };
 function killTails(){tails.forEach(function(t){t._want=false;t.paused=true;t._kill()});tails=[]}
-function useWA(){return playMode==='recite'&&!IS_IOS&&!!ac()}
+function useWA(){return playMode==='recite'&&!IS_IOS&&!SRC_BAD&&!!ac()}
 function mkAudio(url){var a;if(useWA()){a=new WA(url)}else{a=new Audio();a.preload='auto';a.src=url}return bindPlayer(a)}
 function getAudio(url){
  var a=pre[url];
  if(a){delete pre[url];return a}
  return mkAudio(url);
 }
-function ayahUrl(k){var p=k.split(':');return 'https://everyayah.com/data/'+store.get('reciter',RECITERS[0][0])+'/'+pad(p[0],3)+pad(p[1],3)+'.mp3'}
+function ayahUrl(k){
+ var p=k.split(':'),r=store.get('reciter',RECITERS[0][0]);
+ var ev='https://everyayah.com/data/'+r+'/'+pad(p[0],3)+pad(p[1],3)+'.mp3';
+ var il=ISL[r]?'https://cdn.islamic.network/quran/audio/'+ISL[r].split('/')[0]+'/'+ISL[r].split('/')[1]+'/'+gnum(k)+'.mp3':null;
+ if(!il)return ev;
+ if(SRC_BAD){ALT[il]=ev;return il}
+ ALT[ev]=il;return ev;
+}
 function upcoming(){
  var arr=[],j,idx;
  if(playMode==='recite'&&queue.length){
   for(j=1;j<=2;j++){idx=qi+j;
    if(idx<queue.length)arr.push(ayahUrl(queue[idx]));
    else if(!qCont&&reciteRepeat)arr.push(ayahUrl(queue[idx%queue.length]));
-   else if(qCont&&idx===queue.length){var nv=nextView();if(nv){var vl=viewList(nv.s,nv.p);if(idx===queue.length){arr.push(ayahUrl(vl[0][0]))}}}
+   else if(qCont&&idx===queue.length){var nv=nextView();if(nv){var vl=viewList(nv.s,nv.p);if(idx===queue.length&&vl[0][0].split(':')[0]===queue[qi].split(':')[0]){arr.push(ayahUrl(vl[0][0]))}}}
   }
  }else if(playMode==='tafsir'&&tList.length){
   for(j=1;j<=2;j++){idx=ti+j;
