@@ -565,7 +565,7 @@ function upcoming(){
   for(j=1;j<=2;j++){idx=qi+j;
    if(idx<queue.length)arr.push(ayahUrl(queue[idx]));
    else if(!qCont&&reciteRepeat)arr.push(ayahUrl(queue[idx%queue.length]));
-   else if(qCont&&idx===queue.length){var nv=nextView();if(nv){var vl=viewList(nv.s,nv.p);if(idx===queue.length&&vl[0][0].split(':')[0]===queue[qi].split(':')[0]){arr.push(ayahUrl(vl[0][0]))}}}
+   else if(qCont&&idx===queue.length){var nv=nextView();if(nv){var vl=viewList(nv.s,nv.p);if(idx===queue.length){arr.push(ayahUrl(vl[0][0]))}}}
   }
  }else if(playMode==='tafsir'&&tList.length){
   for(j=1;j<=2;j++){idx=ti+j;
