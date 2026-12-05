@@ -100,17 +100,29 @@ window.addEventListener('popstate',function(){
 window.addEventListener('hashchange',function(){if(navSwallow){navSwallow=false;return}route()});
 
 /* ---------- المصحف ---------- */
+function jf(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function mushafFail(msg){
+ var t=$('text');if(Q)return;mushafReady=false;t.innerHTML='';
+ var p=document.createElement('p');p.textContent=msg;p.style.textAlign='center';
+ var b=document.createElement('button');b.className='btn';b.textContent='إعادة المحاولة';b.style.display='block';b.style.margin='10px auto';
+ b.onclick=function(){openMushaf()};t.appendChild(p);t.appendChild(b);
+}
 function openMushaf(){
  if(mushafReady){return}
  mushafReady=true;
- Promise.all([fetch('data/quran.json').then(function(r){return r.json()}),fetch('data/meta.json').then(function(r){return r.json()}),fetch('data/gharib.json').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
-  Q=a[0];META=a[1];GH=a[2]||{};surahs=META.surahs;buildMushaf();
+ $('text').textContent='جاري تحميل المصحف...';
+ var slow=setTimeout(function(){mushafFail('التحميل بطيء. تأكد من النت ثم دوس إعادة المحاولة.')},25000);
+ Promise.all([jf('data/quran.json'),jf('data/meta.json')]).then(function(a){
+  clearTimeout(slow);
+  Q=a[0];META=a[1];GH={};surahs=META.surahs;buildMushaf();
   Q.forEach(function(pg,i){pg.forEach(function(v){kmap[v[0]]=i+1})});
   if(!store.get('bookmark','')&&store.get('page',''))store.set('bookmark',store.get('page','1'));
   var h=location.hash.match(/p=(\d+)/),ha=location.hash.match(/a=(\d+:\d+)/);
   var hs=location.hash.match(/s=(\d+)/);viewS=hs?+hs[1]:+store.get('vs',0);go(h?+h[1]:+store.get('page',1));
   if(ha)select(ha[1]);
- }).catch(function(e){mushafReady=false;$('text').textContent='تعذر تحميل البيانات: '+e});
+  /* معاني الكلمات بتتحمل بعد ما الصفحة تظهر، من غير ما توقف المصحف */
+  jf('data/gharib.json').then(function(g){GH=g||{};if(!sel&&!queue.length)go(page)}).catch(function(){});
+ }).catch(function(e){clearTimeout(slow);mushafFail('تعذر تحميل المصحف: '+e)});
 }
 function recName(){var r=RECITERS.filter(function(x){return x[0]===store.get('reciter',RECITERS[0][0])})[0]||RECITERS[0];return r[1]}
 var startK=null,viewS=0,sMode=store.get('pmode','s')!=='m',kmap={},playMode=null,reciteRepeat=false,tList=[],tSegs=[],ti=-1,tRepeat=false;
